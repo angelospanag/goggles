@@ -125,14 +125,12 @@ func folderFor(folders []Folder, name string) (Folder, bool) {
 }
 
 // pathFor returns where a cloud file goes on disk, refusing a name that climbs out of its folder.
-// Each segment must be one plain name here: on Windows a backslash separates, and so can climb.
+// Localize refuses empty, "." and ".." segments, and on Windows backslashes, which separate there
+// too, drives and reserved names.
 func pathFor(folder Folder, name string) (string, bool) {
-	segments := strings.Split(strings.TrimPrefix(name, folder.Name+"/"), "/")
-	for _, s := range segments {
-		// Localize refuses "", "..", and on Windows separators, drives and reserved names.
-		if _, err := filepath.Localize(s); err != nil || s == "." {
-			return "", false
-		}
+	rel, err := filepath.Localize(strings.TrimPrefix(name, folder.Name+"/"))
+	if err != nil || rel == "." {
+		return "", false
 	}
-	return filepath.Join(append([]string{folder.Dir}, segments...)...), true
+	return filepath.Join(folder.Dir, rel), true
 }

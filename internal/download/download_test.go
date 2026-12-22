@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/angelospanag/goggles/internal/gog/contentsystem"
@@ -382,31 +383,38 @@ func TestARefusedSignatureFetchesANewLink(t *testing.T) {
 // A download paused while its secure link was being fetched must not pass its cancellation on to
 // the next one to ask, which shares that fetch.
 func TestACancelledAskDoesNotFailTheNextOne(t *testing.T) {
-	release := make(chan struct{})
-	tr := &gogtest.Transport{Respond: func(*http.Request, int) *http.Response {
-		<-release
-		return gogtest.JSON(200, secureLinkJSON)
-	}}
-	links := NewLinks(contentsystem.New(tr.Client()))
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		tr := &gogtest.Transport{Respond: func(*http.Request, int) *http.Response {
+			<-release
+			return gogtest.JSON(200, secureLinkJSON)
+		}}
+		links := NewLinks(contentsystem.New(tr.Client()))
 
-	first, cancel := context.WithCancel(t.Context())
-	asked := make(chan error)
-	go func() {
-		_, err := links.Endpoints(first, 1)
-		asked <- err
-	}()
-	for tr.Calls() == 0 {
-		time.Sleep(time.Millisecond)
-	}
-	cancel()
-	if err := <-asked; !errors.Is(err, context.Canceled) {
-		t.Fatalf("the cancelled ask got %v", err)
-	}
+		first, cancel := context.WithCancel(t.Context())
+		asked := make(chan error)
+		go func() {
+			_, err := links.Endpoints(first, 1)
+			asked <- err
+		}()
+		synctest.Wait() // the fetch is under way
+		cancel()
+		if err := <-asked; !errors.Is(err, context.Canceled) {
+			t.Fatalf("the cancelled ask got %v", err)
+		}
 
-	// The fetch is still under way: the next ask waits for it.
-	time.AfterFunc(50*time.Millisecond, func() { close(release) })
-	endpoints, err := links.Endpoints(t.Context(), 1)
-	if err != nil || len(endpoints) == 0 {
-		t.Errorf("the next ask got %v, %v", endpoints, err)
-	}
+		next := make(chan error)
+		go func() {
+			endpoints, err := links.Endpoints(t.Context(), 1)
+			if err == nil && len(endpoints) == 0 {
+				err = errors.New("no endpoints")
+			}
+			next <- err
+		}()
+		synctest.Wait() // the next ask waits for the same fetch
+		close(release)
+		if err := <-next; err != nil {
+			t.Errorf("the next ask got %v", err)
+		}
+	})
 }
