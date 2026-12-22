@@ -3,7 +3,7 @@ go = "1.27.5"
 golangci-lint = "2.16.0"
 # Kept out of go.mod: buf alone brought in four fifths of the module graph, for regenerating code
 # from .proto files that do not change. mygo, protoc-gen-go and govulncheck are go tools.
-buf = "1.74.0"
+buf = "1.76.0"
 
 [tasks.dev]
 description = "Run the desktop app with live reload"
