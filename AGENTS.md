@@ -37,7 +37,8 @@ go run ./cmd/goggles-cli setup <productId> -dry-run -force # apply a Windows bui
 
 Before handing work over: `mise run fmt && mise run lint && mise run test`. CI
 (`.github/workflows/ci.yml`) runs lint, tests and a packaged build on macOS, Linux and Windows, and
-govulncheck weekly.
+govulncheck weekly. Pushing a tag `vX.Y.Z` publishes a GitHub release with the macOS, Windows and
+Linux packages (`.github/workflows/release.yml`); the tag must match `version` in `mygo.json`.
 
 **`goggles-cli` is a development harness, not a product.** It exists for what the desktop app
 cannot do — capturing raw responses with `-dump`, outlining undocumented blobs with
