@@ -42,9 +42,11 @@ description = "Tidy module dependencies"
 run = "go mod tidy"
 
 [tasks.deps]
-description = "Update module and tool dependencies"
-run = """
-go get -u ./...
-go get -u tool
-go mod tidy
-"""
+description = "Update every dependency: the tools pinned here, Go modules and go tools"
+run = [
+  # This project's pins only, kept exact; the global config is left alone.
+  "mise upgrade --bump --no-global",
+  "go get -u -t ./...",
+  "go get -u tool",
+  "go mod tidy",
+]
