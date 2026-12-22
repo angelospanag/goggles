@@ -430,7 +430,13 @@ func (p *gamePage) verify() {
 		build, err := repairBuild(p.ctx, s.Manifests, id, opts, newest, path)
 		p.h.post(func() {
 			p.resolving.Set(false)
-			if err != nil {
+			switch {
+			case errors.Is(err, errBuildGone):
+				p.err.Set(
+					"GOG no longer offers the installed build, so it cannot be verified. Update the game instead.",
+				)
+				return
+			case err != nil:
 				p.err.Set("Could not verify the game: " + err.Error())
 				return
 			}
@@ -438,6 +444,9 @@ func (p *gamePage) verify() {
 		})
 	}()
 }
+
+// errBuildGone is returned when GOG no longer offers the installed build, so it cannot be verified.
+var errBuildGone = errors.New("GOG no longer offers the installed build")
 
 // repairBuild returns the build installed at path. The newest would update the game without
 // deleting what it drops.
@@ -454,7 +463,11 @@ func repairBuild(
 		return newest, nil
 	}
 	opts.BuildID = info.BuildID
-	return r.Resolve(ctx, productID, opts)
+	b, err := r.Resolve(ctx, productID, opts)
+	if errors.Is(err, manifest.ErrNoBuild) {
+		return b, fmt.Errorf("%w (%s): %w", errBuildGone, info.BuildID, err)
+	}
+	return b, err
 }
 
 // updateGame downloads the new build over the installed one, then deletes the files it dropped.

@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -97,5 +98,10 @@ func TestRepairingFetchesTheInstalledBuild(t *testing.T) {
 		tr.Calls() != asked {
 		t.Errorf("an up-to-date install repairs with %q, %v, after %d requests",
 			b.ID, err, tr.Calls()-asked)
+	}
+	// A build GOG no longer offers cannot be verified, and the newest is an update, not a repair.
+	marker("0")
+	if b, err := repairBuild(t.Context(), r, 7, opts, newest, dir); !errors.Is(err, errBuildGone) {
+		t.Errorf("an unlisted build repairs with %q, %v", b.ID, err)
 	}
 }

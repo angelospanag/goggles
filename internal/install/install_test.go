@@ -114,6 +114,19 @@ func TestScanTellsTheGameFromItsDLC(t *testing.T) {
 	}
 }
 
+// Mid-download the game's marker is still zeroes, since files are sized first, while a DLC's may be
+// complete. That is no install, of the game or the DLC.
+func TestAnUnreadableGameMarkerIsNoInstall(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "Baldur's Gate II")
+	writeFile(t, filepath.Join(dir, "goggame-1207666373.info"), string(make([]byte, 64)))
+	writeFile(t, filepath.Join(dir, "goggame-1207666283.info"),
+		`{"gameId": "1207666283", "rootGameId": "1207666373", "name": "A DLC"}`)
+	if got := (Library{Root: root}).Scan(); len(got) != 0 {
+		t.Errorf("scanned %+v", got)
+	}
+}
+
 func TestHasInfo(t *testing.T) {
 	root := t.TempDir()
 	dir := fakeInstall(t, root, "absolutedrift.app", true, productID)
