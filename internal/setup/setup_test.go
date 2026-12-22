@@ -347,6 +347,28 @@ func TestAFailedRegistryImportIsRetried(t *testing.T) {
 	}
 }
 
+// A helper has the registry imported before it runs. A run-once entry in an import that failed
+// there is not done, so the next run imports it again.
+func TestARunOnceRegistryEntryWhoseImportFailedIsRetried(t *testing.T) {
+	h := newHarness(t)
+	h.write(filepath.Join(h.install(), "helper.exe"), "")
+	h.script(
+		registry("once", `"conditions": ["onlyOnce"],`),
+		`{"name": "helper", "install": {"action": "Execute", "arguments": {"executable": "{app}/helper.exe"}}}`,
+	)
+	h.windows.exitCodes["reg"] = 1
+	if !h.run().Incomplete {
+		t.Fatal("not incomplete")
+	}
+
+	h.windows.exitCodes["reg"] = 0
+	h.windows.imports = nil
+	h.run()
+	if len(h.windows.imports) != 1 || !strings.Contains(h.windows.imports[0], `"once"`) {
+		t.Errorf("the retry imported %q", h.windows.imports)
+	}
+}
+
 func TestPathsOutsideTheGamesFoldersAreRefused(t *testing.T) {
 	h := newHarness(t)
 	h.write(filepath.Join(h.root, "important.txt"), "keep")

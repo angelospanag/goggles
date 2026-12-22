@@ -14,6 +14,7 @@ mise run test                     # go test ./... -race -count=1; needs no displ
 mise run lint                     # golangci-lint run ./..., then go tool mygo vet .
 mise run fmt                      # golangci-lint fmt ./... (gci, gofmt, gofumpt, goimports, golines)
 mise run vuln                     # go tool govulncheck ./...
+mise run deps                     # go get -u ./... and go get -u tool, then go mod tidy
 mise run dev                      # the desktop app with live reload
 mise run build                    # Goggles.app and a .dmg under build/<os>-<arch>/
 mise run generate                 # regenerate internal/galaxy/pb from its .proto files (buf)
@@ -125,6 +126,8 @@ and `catalog.Product` are different things. They are reconciled in `library`, ne
   and `cloudstoragetest`'s fake Swift container, no mocking or assertion libraries.
 - **Formatting is the linter's**: gci, gofmt, gofumpt, goimports and golines.
   `mise run fmt` fixes it. `-race` always.
+- **Current Go idioms**: golangci-lint's `modernize` fails lint where the language or standard
+  library now has a simpler form; `golangci-lint run --fix` applies it.
 - **Comments are succinct:** one line where it will do, saying *why*, particularly where code works
   around a GOG quirk. Skip the ones that restate the code.
 - **Every package has a package comment** that says what it does, names its main types, and gives any
@@ -229,7 +232,7 @@ string breaks gcore. `contentsystem.Endpoint.ChunkURL` substitutes `{path}` with
 
 Chunks are addressed by **`compressedMd5`**, zlib-compressed, served raw. Downloaded bytes match
 `compressedSize`/`compressedMd5`; inflated bytes match `size`/`md5`. Tokens are short-lived:
-`download.Links` fetches a secure link per download and again on a 403.
+`download.Links` keeps one secure link per product for the session and fetches another on a 403.
 
 Still unknown: what `smallFilesContainer` means for extraction, and whether `priority` sorts
 ascending or descending (highest-first is assumed; fastly at priority 10 does serve).
@@ -466,7 +469,8 @@ at a time.
 `install.Library` owns the layout: a build goes into the library root under the directory name the
 manifest gives it, nothing wrapped or renamed (`~/Games/Goggles/Tyranny/…`,
 `~/Games/Goggles/absolutedrift.app/…`). A game is installed when GOG's `goggame-{productId}.info` is
-present — **and** `install.Unfinished` (`unfinished-installs.json`) has no record of it. That record
+present (with DLC there is one per product; the game's is the one that is its own `rootGameId`) —
+**and** `install.Unfinished` (`unfinished-installs.json`) has no record of it. That record
 is marked before the first byte and cleared only after the download (and an update's file removal)
 completes: files are pre-sized and the marker arrives early, so an interrupted download otherwise
 leaves a full-size, hollow tree that reads as installed (Baldur's Gate II once launched an 18 MB
