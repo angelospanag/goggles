@@ -11,7 +11,7 @@ code imports.
 
 ```bash
 mise run test                     # go test ./... -race -count=1; needs no display server
-mise run lint                     # golangci-lint run ./..., then go tool mygo vet .
+mise run lint                     # golangci-lint run ./..., go tool mygo vet ., go fix -diff ./...
 mise run fmt                      # golangci-lint fmt ./... (gci, gofmt, gofumpt, goimports, golines)
 mise run vuln                     # go tool govulncheck ./...
 mise run deps                     # go get -u ./... and go get -u tool, then go mod tidy
@@ -126,6 +126,8 @@ and `catalog.Product` are different things. They are reconciled in `library`, ne
   and `cloudstoragetest`'s fake Swift container, no mocking or assertion libraries.
 - **Formatting is the linter's**: gci, gofmt, gofumpt, goimports and golines.
   `mise run fmt` fixes it. `-race` always.
+- **Current Go idioms**: lint fails on anything `go fix` would modernise (CI checks every
+  platform's files); `go fix ./...` applies it.
 - **Comments are succinct:** one line where it will do, saying *why*, particularly where code works
   around a GOG quirk. Skip the ones that restate the code.
 - **Every package has a package comment** that says what it does, names its main types, and gives any

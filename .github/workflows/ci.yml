@@ -46,6 +46,8 @@ jobs:
       # Reports unformatted files too.
       - run: golangci-lint run ./...
       - run: go tool mygo vet .
+      # Fails on anything go fix would modernise, for each platform: some files build for one only.
+      - run: for os in linux darwin windows; do GOOS=$os go fix -diff ./... || exit 1; done
       - run: go mod tidy -diff
 
   # The archives are kept for a week, so a pull request can be tried without building it.
