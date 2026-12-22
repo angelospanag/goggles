@@ -378,3 +378,35 @@ func TestARefusedSignatureFetchesANewLink(t *testing.T) {
 		t.Errorf("%d secure links fetched", links)
 	}
 }
+
+// A download paused while its secure link was being fetched must not pass its cancellation on to
+// the next one to ask, which shares that fetch.
+func TestACancelledAskDoesNotFailTheNextOne(t *testing.T) {
+	release := make(chan struct{})
+	tr := &gogtest.Transport{Respond: func(*http.Request, int) *http.Response {
+		<-release
+		return gogtest.JSON(200, secureLinkJSON)
+	}}
+	links := NewLinks(contentsystem.New(tr.Client()))
+
+	first, cancel := context.WithCancel(t.Context())
+	asked := make(chan error)
+	go func() {
+		_, err := links.Endpoints(first, 1)
+		asked <- err
+	}()
+	for tr.Calls() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	if err := <-asked; !errors.Is(err, context.Canceled) {
+		t.Fatalf("the cancelled ask got %v", err)
+	}
+
+	// The fetch is still under way: the next ask waits for it.
+	time.AfterFunc(50*time.Millisecond, func() { close(release) })
+	endpoints, err := links.Endpoints(t.Context(), 1)
+	if err != nil || len(endpoints) == 0 {
+		t.Errorf("the next ask got %v, %v", endpoints, err)
+	}
+}

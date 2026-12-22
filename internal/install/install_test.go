@@ -96,6 +96,24 @@ func TestScanFindsInstalls(t *testing.T) {
 	}
 }
 
+// An install with DLC holds a marker per product. The game's is the one whose root is itself, and
+// GOG's DLC ids can sort before the game's.
+func TestScanTellsTheGameFromItsDLC(t *testing.T) {
+	root := t.TempDir()
+	dir := fakeInstall(t, root, "Baldur's Gate II", false, 1207666373)
+	writeFile(t, filepath.Join(dir, "goggame-1207666283.info"),
+		`{"gameId": "1207666283", "rootGameId": "1207666373", "name": "A DLC"}`)
+	writeFile(t, filepath.Join(dir, "goggame-1207666001.info"), "{ not json")
+
+	l := Library{Root: root}
+	if got := l.Scan(); len(got) != 1 || got[0].ProductID != 1207666373 {
+		t.Errorf("scanned %+v", got)
+	}
+	if _, ok := l.Find(1207666373); !ok {
+		t.Error("the game is not found")
+	}
+}
+
 func TestHasInfo(t *testing.T) {
 	root := t.TempDir()
 	dir := fakeInstall(t, root, "absolutedrift.app", true, productID)

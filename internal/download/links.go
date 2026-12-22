@@ -4,9 +4,13 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/angelospanag/goggles/internal/gog/contentsystem"
 )
+
+// linkTimeout bounds a secure-link fetch, which no single download's cancellation stops.
+const linkTimeout = time.Minute
 
 // Links hands out CDN endpoints per product, since a build's depots can span several. The
 // signatures are short-lived: when the CDN refuses one, Invalidate the product and ask again.
@@ -36,7 +40,13 @@ func (l *Links) Endpoints(ctx context.Context, productID int64) ([]contentsystem
 	if !ok {
 		e = &linkEntry{done: make(chan struct{})}
 		l.entries[productID] = e
-		go l.fetch(ctx, productID, e)
+		// The fetch is shared, so it must outlive the download that happened to ask first: one
+		// paused meanwhile would hand its cancellation to every other waiting.
+		fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), linkTimeout)
+		go func() {
+			defer cancel()
+			l.fetch(fetchCtx, productID, e)
+		}()
 	}
 	l.mu.Unlock()
 

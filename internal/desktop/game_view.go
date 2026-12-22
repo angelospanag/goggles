@@ -258,7 +258,7 @@ func (p *gamePage) moreMenu(c *ui.Context, m *ui.Menu) {
 	installedNow, path := ui.Untrack(p.installed), p.path.Peek()
 	busy := p.h.jobs.queue.Peek() != nil && ui.Untrack(p.job) != nil
 	if installedNow {
-		m.Item("Verify and repair").Disabled(busy).OnClick(p.install)
+		m.Item("Verify and repair").Disabled(busy).OnClick(p.verify)
 		m.Item("Show in file manager").OnClick(func() { p.h.app.reveal(path) })
 	}
 	switch folders := p.folders.Peek(); len(folders) {

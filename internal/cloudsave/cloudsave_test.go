@@ -550,6 +550,31 @@ func TestACloudNameThatClimbsOutIsNeverWritten(t *testing.T) {
 	}
 }
 
+// Cloud names are slash-separated, but on Windows a backslash separates too: it must not let a name
+// climb out there either.
+func TestACloudNameNeverLeavesItsFolder(t *testing.T) {
+	folder := Folder{Name: "saves", Dir: filepath.Join(t.TempDir(), "saves")}
+	for _, name := range []string{
+		"saves/../escape.dat",
+		"saves/a//b.dat",
+		`saves/..\..\escape.dat`,
+		`saves/a\..\..\escape.dat`,
+		`saves/C:\escape.dat`,
+	} {
+		p, ok := pathFor(folder, name)
+		if !ok {
+			continue
+		}
+		if rel, err := filepath.Rel(folder.Dir, p); err != nil || !filepath.IsLocal(rel) {
+			t.Errorf("%q goes to %s", name, p)
+		}
+	}
+	if p, ok := pathFor(folder, "saves/slot 1/SaveGame.dat"); !ok ||
+		p != filepath.Join(folder.Dir, "slot 1", "SaveGame.dat") {
+		t.Errorf("a plain name goes to %q, %v", p, ok)
+	}
+}
+
 // A crash partway through a write leaves its temporary file among the saves.
 func TestALeftoverTemporaryFileIsNotASave(t *testing.T) {
 	h := newHarness(t)

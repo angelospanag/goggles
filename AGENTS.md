@@ -229,7 +229,7 @@ string breaks gcore. `contentsystem.Endpoint.ChunkURL` substitutes `{path}` with
 
 Chunks are addressed by **`compressedMd5`**, zlib-compressed, served raw. Downloaded bytes match
 `compressedSize`/`compressedMd5`; inflated bytes match `size`/`md5`. Tokens are short-lived:
-`download.Links` fetches a secure link per download and again on a 403.
+`download.Links` keeps one secure link per product for the session and fetches another on a 403.
 
 Still unknown: what `smallFilesContainer` means for extraction, and whether `priority` sorts
 ascending or descending (highest-first is assumed; fastly at priority 10 does serve).
@@ -466,7 +466,8 @@ at a time.
 `install.Library` owns the layout: a build goes into the library root under the directory name the
 manifest gives it, nothing wrapped or renamed (`~/Games/Goggles/Tyranny/…`,
 `~/Games/Goggles/absolutedrift.app/…`). A game is installed when GOG's `goggame-{productId}.info` is
-present — **and** `install.Unfinished` (`unfinished-installs.json`) has no record of it. That record
+present (with DLC there is one per product; the game's is the one that is its own `rootGameId`) —
+**and** `install.Unfinished` (`unfinished-installs.json`) has no record of it. That record
 is marked before the first byte and cleared only after the download (and an update's file removal)
 completes: files are pre-sized and the marker arrives early, so an interrupted download otherwise
 leaves a full-size, hollow tree that reads as installed (Baldur's Gate II once launched an 18 MB
