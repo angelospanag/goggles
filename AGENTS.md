@@ -126,8 +126,8 @@ and `catalog.Product` are different things. They are reconciled in `library`, ne
   and `cloudstoragetest`'s fake Swift container, no mocking or assertion libraries.
 - **Formatting is the linter's**: gci, gofmt, gofumpt, goimports and golines.
   `mise run fmt` fixes it. `-race` always.
-- **Current Go idioms**: lint fails on anything `go fix` would modernise (CI checks every
-  platform's files); `go fix ./...` applies it.
+- **Current Go idioms**: lint fails on anything golangci-lint's `modernize` or `go fix` would
+  modernise (CI runs `go fix` over every platform's files); `go fix ./...` applies it.
 - **Comments are succinct:** one line where it will do, saying *why*, particularly where code works
   around a GOG quirk. Skip the ones that restate the code.
 - **Every package has a package comment** that says what it does, names its main types, and gives any
