@@ -14,7 +14,7 @@ mise run test                     # go test ./... -race -count=1; needs no displ
 mise run lint                     # golangci-lint run ./..., then go tool mygo vet .
 mise run fmt                      # golangci-lint fmt ./... (gci, gofmt, gofumpt, goimports, golines)
 mise run vuln                     # go tool govulncheck ./...
-mise run deps                     # bump mise's pins, Go modules and go tools to their newest
+mise run deps                     # go get -u ./... and go get -u tool, then go mod tidy
 mise run dev                      # the desktop app with live reload
 mise run build                    # Goggles.app and a .dmg under build/<os>-<arch>/
 mise run generate                 # regenerate internal/galaxy/pb from its .proto files (buf)
