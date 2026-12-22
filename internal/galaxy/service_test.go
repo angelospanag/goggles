@@ -122,8 +122,10 @@ type call struct {
 
 func (g *fakeGOG) calls(host string) []call {
 	var calls []call
+	// Requests first: one sent between the two reads then has a body too, never the reverse.
+	requests := g.http.Requests()
 	bodies := g.http.Bodies()
-	for i, r := range g.http.Requests() {
+	for i, r := range requests {
 		if r.URL.Host == host {
 			calls = append(
 				calls,
