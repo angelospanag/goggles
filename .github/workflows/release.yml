@@ -1,0 +1,92 @@
+name: Release
+
+# Pushing a tag vX.Y.Z publishes a release of that version, which must be mygo.json's.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          version=$(jq -r .version mygo.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but mygo.json says $version"
+            exit 1
+          fi
+
+  package:
+    name: Package (${{ matrix.os }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          # One disk image for Apple silicon and Intel Macs.
+          - os: macos-latest
+            platform: darwin/universal
+          - os: ubuntu-latest
+            platform: linux/amd64,linux/arm64
+          # NSIS, for the installer, is downloaded on Windows only.
+          - os: windows-latest
+            platform: windows/amd64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: go
+      - run: go tool mygo build -platform ${{ matrix.platform }}
+      # Only what a user downloads: the loose files beside them are what the archives hold.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ runner.os }}
+          path: |
+            build/*/*.dmg
+            build/*/*.tar.gz
+            build/*/*.deb
+            build/*/*.rpm
+            build/*/*-setup-*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          ## Installing
+
+          - **macOS** (Apple silicon and Intel): open the `.dmg` and drag Goggles to Applications.
+            The app is not notarized, so the first time macOS refuses to open it: choose
+            **Open Anyway** in System Settings → Privacy & Security.
+          - **Windows**: run `goggles-setup-…-amd64.exe`. SmartScreen may warn that the app is
+            unrecognised: **More info → Run anyway**.
+          - **Linux**: the `.deb` or `.rpm` for your distribution, or the `.tar.gz`, whose
+            `install.sh` installs Goggles for your user in `~/.local`.
+
+          EOF
+          # Each platform's files are in a folder of its own, named like darwin-universal.
+          find dist -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --generate-notes
