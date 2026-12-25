@@ -41,12 +41,26 @@ A fast, native, cross-platform client for [GOG.com](https://www.gog.com) — wri
 
 ## Why
 
-[Heroic Games Launcher](https://heroicgameslauncher.com) already does "GOG launcher with a GUI"
-well, on an Electron front end over the Python `gogdl` backend. Goggles isn't trying to beat it at
-that. The point is to own the whole stack — including the parts most clients delegate — in one
-native binary: no Electron, no Python, no bundled browser.
+[Heroic Games Launcher](https://heroicgameslauncher.com) is a mature, full-featured launcher for GOG
+and other stores, and a great choice if you want something proven. Goggles is a smaller project with a
+different goal: to build the whole stack in Go, from the download engine to a native UI, in a single
+binary. It owes a lot to the community's work on GOG's APIs, including Heroic,
+[gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) and
+[Comet](https://github.com/imLinguin/comet).
 
-## Getting started
+## Install
+
+Download Goggles from the [latest release](https://github.com/angelospanag/goggles/releases/latest):
+
+- **macOS** (Apple silicon and Intel): open the `.dmg` and drag Goggles to Applications. The app is
+  not notarized, so macOS refuses to open it the first time: choose **Open Anyway** in System
+  Settings → Privacy & Security.
+- **Windows** (Intel and AMD): run the `goggles-setup-…-amd64.exe` installer. If SmartScreen warns
+  that the app is unrecognised, choose **More info → Run anyway**.
+- **Linux** (Intel, AMD and ARM): install the `.deb` or `.rpm` for your distribution, or unpack the
+  `.tar.gz` and run its `install.sh`, which installs Goggles for your user in `~/.local`.
+
+## Building from source
 
 Goggles needs Go 1.27 and a few tools, all pinned in [`mise.toml`](mise.toml). With
 [mise](https://mise.jdx.dev) installed:
@@ -65,52 +79,19 @@ mise run lint       # golangci-lint, and mygo's checks of the UI code
 Without mise, any Go 1.27 works for running and testing: `go run ./cmd/goggles` and
 `go test ./...`.
 
-### Signing in
+## Signing in
 
 The desktop app signs in inside its window, in the system's own web view, and finishes on its own.
 If that doesn't work for you — or GOG serves a CAPTCHA the embedded view can't handle — choose
 **Sign in with your browser instead**: GOG's page opens in your browser, and when it lands on a
 blank-looking `embed.gog.com` page, copy the whole address and paste it back into Goggles.
 
-### The command-line harness (optional)
+## Your data
 
-`goggles-cli` drives the same code from the terminal. It's a development tool rather than a second
-app, but it works:
-
-```bash
-go run ./cmd/goggles-cli login      # the paste-the-address sign-in
-go run ./cmd/goggles-cli library
-go run ./cmd/goggles-cli help       # every command
-```
-
-```
-whoami                  show the signed-in account
-library -hidden         include products you have hidden
-logout                  forget the stored tokens
-builds <id>             list the builds GOG publishes for a game
-manifest <id> -depots   fetch a build's manifest, decompress it and outline its structure
-securelink <id>         fetch the signed CDN endpoints for a game's depot store
-chunk <id> <md5>        download a single depot chunk and verify its checksums
-resolve <id>            list the files a build would install
-download <id>           download a build (resumable; -parallel N, -verify, -lang, -os)
-                        or, with -os linux, a game's Linux version from its installer
-play <id>               launch an installed game (-dry-run to just resolve it)
-update <id>             update an installed game, downloading only what changed (-dry-run)
-uninstall <id>          delete an installed game (dry run unless -yes)
-setup <id>              apply a Windows build's install script (-dry-run, -force)
-stats <id>              print achievements and play time
-details <id>            print a game's account details; -extra n fetches one goodie
-galaxy-service          run Galaxy's local service by hand, logging every message (-capture dir)
-saves <id> -os osx      where a game keeps its saves and what its cloud holds (-download)
-saves <id> -sync        sync a game's cloud saves (-keep local|cloud to settle a conflict)
--dump <dir>             write raw API responses to <dir>
-```
-
-**On credentials:** tokens are written as plaintext JSON to `tokens.json` in the app's data folder —
-`~/Library/Application Support/Goggles` on macOS, `~/.config/Goggles` on Linux, `%AppData%\Goggles`
-on Windows — with owner-only permissions. The same folder holds the library cache, the download
-queue, and the records of each game's cloud saves. Response dumps contain your email, account id and owned library — keep them out
-of version control.
+Goggles keeps your sign-in, library cache, download queue and save records in one folder:
+`~/Library/Application Support/Goggles` on macOS, `~/.config/Goggles` on Linux and
+`%AppData%\Goggles` on Windows. The sign-in tokens (`tokens.json`) are stored as plain text, readable
+only by your user account.
 
 ## Playing Windows games on macOS and Linux
 
@@ -143,9 +124,8 @@ game's page says so before you press Play, with the command that installs it.
 
 ## Games' Linux versions
 
-GOG keeps Linux versions out of the system Galaxy downloads from, and offers them only as offline
-installers: one large `.sh` file each. Goggles downloads that file, checks it, and unpacks the game
-from it without running it. Play then starts the game with GOG's own start script.
+GOG offers Linux versions only as offline installers: one large `.sh` file each. Goggles downloads
+that file, checks it, and unpacks the game from it without running it.
 
 A game installs as one version at a time. When it has both, choose **Linux** or **Windows** next to
 Install; to switch later, uninstall it first.
@@ -155,8 +135,7 @@ Install; to switch later, uninstall it first.
 - While installing, a game needs room for both the installer and the unpacked game. The installer is
   deleted afterwards.
 - DLC comes in installers of its own, which Goggles doesn't install yet.
-- Cloud saves aren't synced for Linux versions yet: their installers lack the game's own GOG
-  credentials, which syncing needs.
+- Cloud saves aren't synced for Linux versions yet.
 - GOG's Linux versions are generally built for Intel and AMD processors, so they don't run on ARM.
 
 ## Achievements
@@ -164,25 +143,13 @@ Install; to switch later, uninstall it first.
 Games launched from Goggles unlock achievements on GOG, the same as from GOG Galaxy — for native
 builds and for Windows games in CrossOver, where a game in a bottle reaches Goggles directly.
 
-Games don't report achievements themselves. Each one ships with GOG's Galaxy SDK, which hands unlocks
-to a background service that the GOG Galaxy app runs on your machine (`127.0.0.1:9977`), and that
-service sends them on to GOG. Started by anything other than Galaxy, a game finds nobody listening.
-Goggles runs its own version of that service:
+Goggles does this with its own version of the background service games expect GOG Galaxy to run, so
+there is nothing else to install. Achievements earned offline are kept, and reach GOG the next time you
+play that game online. Stats and play time are reported too.
 
-| | How unlocks reach GOG |
-|---|---|
-| GOG Galaxy | Galaxy's own background service |
-| Heroic | [Comet](https://github.com/imLinguin/comet), a separate Rust program Heroic starts alongside the game |
-| Goggles | Built into the app: no extra program, and it uses the sign-in Goggles already has |
-
-It starts the first time you press Play and runs until you quit Goggles. Unlocks are kept on disk
-first, so one earned offline reaches GOG the next time you play that game online. Stats (the counters
-some achievements are based on) are kept the same way. Play time is reported to GOG after each
-session, and queued while offline.
-
-Only one program can answer games at a time. If GOG Galaxy or Comet is running, it answers instead —
-Heroic can leave Comet running after a game, so quit it if achievements don't appear. Everything the
-service sees is logged, with credentials removed, to `logs/galaxy.log` in the data folder.
+Only one program can answer games at a time. If GOG Galaxy or
+[Comet](https://github.com/imLinguin/comet) is running, it answers instead, so quit it if achievements
+don't appear.
 
 The message formats come from the community's reverse-engineered
 [gog_protocols](https://github.com/Yepoleb/gog_protocols) (public domain), checked against real game
@@ -203,28 +170,19 @@ format as GOG Galaxy, so the two share saves.
 
 Goggles never deletes a save on either side. Before and after every sync that changes anything, it
 keeps a snapshot of the game's saves on this computer; **Restore saves…** in the game page's **⋮**
-menu puts one back. **Open save folder** in the same menu opens the folder itself. (It's only offered
-for games with cloud saves on your platform. Some don't have them everywhere: The Coma 2 keeps cloud
-saves on Windows but not on macOS.)
+menu puts one back. Some games have cloud saves on one platform but not another: The Coma 2 has them
+on Windows but not on macOS.
 
 Windows games in CrossOver or Wine sync too. Their saves live inside the bottle (or Wine prefix) you
 picked, so moving a game to another bottle gives it that bottle's saves; the next sync brings the
 cloud's copy into it.
 
-## Layout
+## Contributing
 
-| Package | What it is |
-|---|---|
-| `cmd/goggles` | The desktop app's entry point |
-| `cmd/goggles-cli` | The development harness |
-| `internal/desktop` | The mygo UI — sign-in, library, game pages, downloads, settings |
-| `internal/gog/…` | One client per GOG host: auth, account, catalog, content system, gameplay, remote config, cloud storage, offline installers |
-| `internal/library`, `manifest`, `download`, `install`, `linux`, `launch`, `setup`, `cloudsave`, `galaxy`, `playtime` | Everything else Goggles does, with no UI dependency |
-| `internal/session` | Wires the clients and records together, once, for the app and the CLI |
-
-Only `internal/desktop` and `cmd/goggles` may import the UI toolkit, so everything else is tested
-headless. [`AGENTS.md`](AGENTS.md) has the conventions and everything
-learned about GOG's undocumented APIs.
+[`AGENTS.md`](AGENTS.md) has the code's layout and conventions, and [`docs/gog-api.md`](docs/gog-api.md)
+everything learned about GOG's undocumented APIs. `go run ./cmd/goggles-cli help` lists the commands of
+the development harness, which drives the same code from a terminal. Its `-dump` option saves GOG's
+responses, which contain your email, account id and owned library: never commit them.
 
 ## Roadmap
 
