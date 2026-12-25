@@ -1,7 +1,7 @@
 # Goggles
 
 A cross-platform client for GOG.com in Go, with a native UI drawn by [mygo](https://mygo.run/docs).
-Built from scratch — including the download/manifest engine — not a wrapper around `gogdl` or similar.
+Built from scratch, with its own download and manifest engine.
 
 ## Commands
 

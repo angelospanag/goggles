@@ -41,10 +41,12 @@ A fast, native, cross-platform client for [GOG.com](https://www.gog.com) — wri
 
 ## Why
 
-[Heroic Games Launcher](https://heroicgameslauncher.com) already does "GOG launcher with a GUI"
-well, on an Electron front end over the Python `gogdl` backend. Goggles isn't trying to beat it at
-that. The point is to own the whole stack — including the parts most clients delegate — in one
-native binary: no Electron, no Python, no bundled browser.
+[Heroic Games Launcher](https://heroicgameslauncher.com) is a mature, full-featured launcher for GOG
+and other stores, and a great choice if you want something proven. Goggles is a smaller project with a
+different goal: to build the whole stack in Go, from the download engine to a native UI, in a single
+binary. It owes a lot to the community's work on GOG's APIs, including Heroic,
+[gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) and
+[Comet](https://github.com/imLinguin/comet).
 
 ## Install
 
@@ -185,16 +187,16 @@ Goggles runs its own version of that service:
 |---|---|
 | GOG Galaxy | Galaxy's own background service |
 | Heroic | [Comet](https://github.com/imLinguin/comet), a separate Rust program Heroic starts alongside the game |
-| Goggles | Built into the app: no extra program, and it uses the sign-in Goggles already has |
+| Goggles | Built into the app, using the sign-in Goggles already has |
 
 It starts the first time you press Play and runs until you quit Goggles. Unlocks are kept on disk
 first, so one earned offline reaches GOG the next time you play that game online. Stats (the counters
 some achievements are based on) are kept the same way. Play time is reported to GOG after each
 session, and queued while offline.
 
-Only one program can answer games at a time. If GOG Galaxy or Comet is running, it answers instead —
-Heroic can leave Comet running after a game, so quit it if achievements don't appear. Everything the
-service sees is logged, with credentials removed, to `logs/galaxy.log` in the data folder.
+Only one program can answer games at a time. If GOG Galaxy or Comet is running, it answers instead,
+so quit it if achievements don't appear. Everything the service sees is logged, with credentials
+removed, to `logs/galaxy.log` in the data folder.
 
 The message formats come from the community's reverse-engineered
 [gog_protocols](https://github.com/Yepoleb/gog_protocols) (public domain), checked against real game
