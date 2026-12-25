@@ -2,13 +2,13 @@ package desktop
 
 import (
 	"context"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/angelospanag/goggles/internal/install"
 	"github.com/angelospanag/goggles/internal/manifest"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -51,7 +51,7 @@ func newHome(a *App) *home {
 	h.jobs.engine = s.Downloads
 	h.jobs.installers = s.Installers
 	h.jobs.unfinished = s.Unfinished
-	h.jobs.store = *s.Queue
+	h.jobs.store = queueFile{path: filepath.Join(s.Dir, "downloads.json")}
 	h.jobs.supportDir = s.Setup.SupportDir
 	h.jobs.resolve = h.resolveQueued
 	h.jobs.failed = func(title string, err error) { a.problems.reportError(title, err, "") }
@@ -89,7 +89,7 @@ func (h *home) close() {
 }
 
 // resolveQueued resolves a download restored after a restart: the exact build it was started with.
-func (h *home) resolveQueued(ctx context.Context, q install.Queued) (manifest.Build, error) {
+func (h *home) resolveQueued(ctx context.Context, q savedJob) (manifest.Build, error) {
 	ids, err := h.app.s.Account.OwnedProductIDs(ctx)
 	if err != nil {
 		return manifest.Build{}, err

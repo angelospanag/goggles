@@ -64,7 +64,7 @@ cmd/goggles-cli/       the dev harness
 internal/
   desktop/             mygo UI — sign-in, then a top bar over Library, Downloads and Settings
                        app, home, login, library(_view), game(_view), jobs (download queue),
-                       downloads_view, saves, sessions (play sessions), settings, problems
+                       queue_file, downloads_view, saves, sessions (play sessions), settings, problems
                        (the error screen), theme, format
   session/             the composition root: every client and record, wired once; DefaultDir
   gog/                 what every GOG client shares: hosts, StatusError, GetJSON
@@ -81,7 +81,7 @@ internal/
   manifest/            Resolver → Build (files, chunks, offsets); RelativePath
   download/            Engine — parallel, resumable, verified; Links (secure-link cache); DownloadFile
   linux/               Installers — games' Linux versions, unpacked from GOG's offline installers
-  install/             Library (layout, Scan), Info (goggame-{id}.info), Unfinished, Queue,
+  install/             Library (layout, Scan), Info (goggame-{id}.info), Unfinished,
                        Uninstall, RemoveFiles, CheckUpdate, Compare (build diff)
   launch/              Start, ResolveInstall; Runner (CrossOver, Wine), FindRunners, Preferences,
                        SplitCommandLine, NeedsRosetta

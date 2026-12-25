@@ -3,7 +3,7 @@
 //
 // Library lays out the library folder and finds installs by the marker GOG ships in each (Info).
 // Uninstall and RemoveFiles delete only what is inside an install. CheckUpdate and Compare say what
-// an update changes. Queue and Unfinished are records that outlive a download.
+// an update changes. Unfinished records installs that never completed.
 package install
 
 import (
