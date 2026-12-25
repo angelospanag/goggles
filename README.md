@@ -41,12 +41,26 @@ A fast, native, cross-platform client for [GOG.com](https://www.gog.com) — wri
 
 ## Why
 
-[Heroic Games Launcher](https://heroicgameslauncher.com) already does "GOG launcher with a GUI"
-well, on an Electron front end over the Python `gogdl` backend. Goggles isn't trying to beat it at
-that. The point is to own the whole stack — including the parts most clients delegate — in one
-native binary: no Electron, no Python, no bundled browser.
+[Heroic Games Launcher](https://heroicgameslauncher.com) is a mature, full-featured launcher for GOG
+and other stores, and a great choice if you want something proven. Goggles is a smaller project with a
+different goal: to build the whole stack in Go, from the download engine to a native UI, in a single
+binary. It owes a lot to the community's work on GOG's APIs, including Heroic,
+[gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) and
+[Comet](https://github.com/imLinguin/comet).
 
-## Getting started
+## Install
+
+Download Goggles from the [latest release](https://github.com/angelospanag/goggles/releases/latest):
+
+- **macOS** (Apple silicon and Intel): open the `.dmg` and drag Goggles to Applications. The app is
+  not notarized, so macOS refuses to open it the first time: choose **Open Anyway** in System
+  Settings → Privacy & Security.
+- **Windows** (Intel and AMD): run the `goggles-setup-…-amd64.exe` installer. If SmartScreen warns
+  that the app is unrecognised, choose **More info → Run anyway**.
+- **Linux** (Intel, AMD and ARM): install the `.deb` or `.rpm` for your distribution, or unpack the
+  `.tar.gz` and run its `install.sh`, which installs Goggles for your user in `~/.local`.
+
+## Building from source
 
 Goggles needs Go 1.27 and a few tools, all pinned in [`mise.toml`](mise.toml). With
 [mise](https://mise.jdx.dev) installed:
@@ -65,14 +79,14 @@ mise run lint       # golangci-lint, and mygo's checks of the UI code
 Without mise, any Go 1.27 works for running and testing: `go run ./cmd/goggles` and
 `go test ./...`.
 
-### Signing in
+## Signing in
 
 The desktop app signs in inside its window, in the system's own web view, and finishes on its own.
 If that doesn't work for you — or GOG serves a CAPTCHA the embedded view can't handle — choose
 **Sign in with your browser instead**: GOG's page opens in your browser, and when it lands on a
 blank-looking `embed.gog.com` page, copy the whole address and paste it back into Goggles.
 
-### The command-line harness (optional)
+## The command-line harness (optional)
 
 `goggles-cli` drives the same code from the terminal. It's a development tool rather than a second
 app, but it works:
@@ -173,16 +187,16 @@ Goggles runs its own version of that service:
 |---|---|
 | GOG Galaxy | Galaxy's own background service |
 | Heroic | [Comet](https://github.com/imLinguin/comet), a separate Rust program Heroic starts alongside the game |
-| Goggles | Built into the app: no extra program, and it uses the sign-in Goggles already has |
+| Goggles | Built into the app, using the sign-in Goggles already has |
 
 It starts the first time you press Play and runs until you quit Goggles. Unlocks are kept on disk
 first, so one earned offline reaches GOG the next time you play that game online. Stats (the counters
 some achievements are based on) are kept the same way. Play time is reported to GOG after each
 session, and queued while offline.
 
-Only one program can answer games at a time. If GOG Galaxy or Comet is running, it answers instead —
-Heroic can leave Comet running after a game, so quit it if achievements don't appear. Everything the
-service sees is logged, with credentials removed, to `logs/galaxy.log` in the data folder.
+Only one program can answer games at a time. If GOG Galaxy or Comet is running, it answers instead,
+so quit it if achievements don't appear. Everything the service sees is logged, with credentials
+removed, to `logs/galaxy.log` in the data folder.
 
 The message formats come from the community's reverse-engineered
 [gog_protocols](https://github.com/Yepoleb/gog_protocols) (public domain), checked against real game
