@@ -46,7 +46,19 @@ well, on an Electron front end over the Python `gogdl` backend. Goggles isn't tr
 that. The point is to own the whole stack — including the parts most clients delegate — in one
 native binary: no Electron, no Python, no bundled browser.
 
-## Getting started
+## Install
+
+Download Goggles from the [latest release](https://github.com/angelospanag/goggles/releases/latest):
+
+- **macOS** (Apple silicon and Intel): open the `.dmg` and drag Goggles to Applications. The app is
+  not notarized, so macOS refuses to open it the first time: choose **Open Anyway** in System
+  Settings → Privacy & Security.
+- **Windows** (Intel and AMD): run the `goggles-setup-…-amd64.exe` installer. If SmartScreen warns
+  that the app is unrecognised, choose **More info → Run anyway**.
+- **Linux** (Intel, AMD and ARM): install the `.deb` or `.rpm` for your distribution, or unpack the
+  `.tar.gz` and run its `install.sh`, which installs Goggles for your user in `~/.local`.
+
+## Building from source
 
 Goggles needs Go 1.27 and a few tools, all pinned in [`mise.toml`](mise.toml). With
 [mise](https://mise.jdx.dev) installed:
@@ -65,14 +77,14 @@ mise run lint       # golangci-lint, and mygo's checks of the UI code
 Without mise, any Go 1.27 works for running and testing: `go run ./cmd/goggles` and
 `go test ./...`.
 
-### Signing in
+## Signing in
 
 The desktop app signs in inside its window, in the system's own web view, and finishes on its own.
 If that doesn't work for you — or GOG serves a CAPTCHA the embedded view can't handle — choose
 **Sign in with your browser instead**: GOG's page opens in your browser, and when it lands on a
 blank-looking `embed.gog.com` page, copy the whole address and paste it back into Goggles.
 
-### The command-line harness (optional)
+## The command-line harness (optional)
 
 `goggles-cli` drives the same code from the terminal. It's a development tool rather than a second
 app, but it works:
