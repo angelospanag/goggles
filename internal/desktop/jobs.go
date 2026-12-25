@@ -40,7 +40,7 @@ const (
 
 // job is one install or update. Its signals are the main thread's; its goroutine posts changes.
 type job struct {
-	install.Queued
+	savedJob
 
 	state    *ui.Signal[jobState]
 	progress *ui.Signal[float64]
@@ -54,9 +54,9 @@ type job struct {
 	pausing bool
 }
 
-func newJob(q install.Queued, b *manifest.Build) *job {
+func newJob(q savedJob, b *manifest.Build) *job {
 	return &job{
-		Queued:   q,
+		savedJob: q,
 		build:    b,
 		state:    ui.NewSignal(queued),
 		progress: ui.NewSignal(0.0),
@@ -88,8 +88,8 @@ func (j *job) finish(state jobState, text string, err error) {
 }
 
 // queued returns the job as the queue file keeps it.
-func (j *job) queued() install.Queued {
-	q := j.Queued
+func (j *job) queued() savedJob {
+	q := j.savedJob
 	q.Paused = j.state.Peek() == paused
 	return q
 }
@@ -113,10 +113,10 @@ type jobs struct {
 	engine     downloader
 	installers downloader
 	unfinished *install.Unfinished
-	store      install.Queue
+	store      queueFile
 	supportDir func(productID int64) string
 	// resolve resolves a restored download's build again.
-	resolve func(ctx context.Context, q install.Queued) (manifest.Build, error)
+	resolve func(ctx context.Context, q savedJob) (manifest.Build, error)
 	// failed shows a download that failed on the error screen.
 	failed func(title string, err error)
 	// ended is told when a job leaves the queue, so the library can look at the disk again.
@@ -150,7 +150,7 @@ func (q *jobs) find(productID int64) *job {
 // restore puts the downloads left from the last run back in the queue, paused.
 func (q *jobs) restore() {
 	queue := q.queue.Peek()
-	for _, entry := range q.store.Load() {
+	for _, entry := range q.store.load() {
 		if ui.Untrack(func() *job { return q.find(entry.ProductID) }) != nil {
 			continue
 		}
@@ -174,7 +174,7 @@ func (q *jobs) start(
 		q.resume(j)
 		return j
 	}
-	j := newJob(install.Queued{
+	j := newJob(savedJob{
 		ProductID:   productID,
 		Title:       title,
 		OS:          b.Platform,
@@ -278,7 +278,7 @@ func (q *jobs) cancelAll() {
 		}
 	}
 	q.queue.Set(keep)
-	if err := q.store.Save(nil); err != nil {
+	if err := q.store.save(nil); err != nil {
 		q.failed("The download queue", err)
 	}
 }
@@ -301,14 +301,14 @@ func (q *jobs) pump() {
 	j.set(downloading, "Preparing…")
 	m := meter{bar: j.progress.Peek()}
 	go func() {
-		report, removed, err := q.download(ctx, j, j.Queued, j.build, &m)
+		report, removed, err := q.download(ctx, j, j.savedJob, j.build, &m)
 		q.post(func() { q.done(j, report, removed, err) })
 	}()
 }
 
 // download runs one job, off the main thread: everything it touches it was handed.
 func (q *jobs) download(
-	ctx context.Context, j *job, entry install.Queued, b *manifest.Build, m *meter,
+	ctx context.Context, j *job, entry savedJob, b *manifest.Build, m *meter,
 ) (download.Report, int, error) {
 	if b == nil {
 		resolved, err := q.resolve(ctx, entry)
@@ -391,11 +391,11 @@ func (q *jobs) archive(j *job) {
 
 func (q *jobs) persist() {
 	queue := q.queue.Peek()
-	entries := make([]install.Queued, len(queue))
+	entries := make([]savedJob, len(queue))
 	for i, j := range queue {
 		entries[i] = j.queued()
 	}
-	if err := q.store.Save(entries); err != nil {
+	if err := q.store.save(entries); err != nil {
 		q.failed("The download queue could not be saved", err)
 	}
 }

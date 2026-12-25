@@ -267,6 +267,9 @@ func TestTheDownloadsScreen(t *testing.T) {
 	if !at.HasText("Tyranny") {
 		t.Errorf("queue: %q", at.Texts())
 	}
+	if _, err := os.Stat(filepath.Join(at.s.Dir, "downloads.json")); err != nil {
+		t.Errorf("the queue was not kept: %v", err)
+	}
 	f.answer <- fetchResult{}
 	at.eventually("finished", func() bool { return at.HasText("Already up to date") })
 	if !at.HasText("FINISHED") || at.HasText("Nothing to download") {

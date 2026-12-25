@@ -74,27 +74,28 @@ func (l Library) Find(productID int64) (Installed, bool) {
 	return Installed{}, false
 }
 
+// scanOne reads an install's markers. One with DLC has a marker per product: the game's is the one
+// that is its own root. Without it, as mid-download when it is still zeroes, there is no install.
 func scanOne(dir string) (Installed, bool) {
 	for _, d := range []string{dir, filepath.Join(dir, "Contents", "Resources")} {
 		markers, _ := filepath.Glob(filepath.Join(d, "goggame-*.info"))
-		if len(markers) == 0 {
-			continue
+		for _, m := range markers {
+			info, err := readInfo(m)
+			if err != nil || info.RootGameID != "" && info.RootGameID != info.GameID {
+				continue
+			}
+			id, err := strconv.ParseInt(info.GameID, 10, 64)
+			if err != nil {
+				continue
+			}
+			return Installed{
+				ProductID: id,
+				Path:      dir,
+				Name:      info.Name,
+				BuildID:   info.BuildID,
+				Platform:  info.Platform,
+			}, true
 		}
-		info, err := readInfo(markers[0])
-		if err != nil {
-			return Installed{}, false
-		}
-		id, err := strconv.ParseInt(info.GameID, 10, 64)
-		if err != nil {
-			return Installed{}, false
-		}
-		return Installed{
-			ProductID: id,
-			Path:      dir,
-			Name:      info.Name,
-			BuildID:   info.BuildID,
-			Platform:  info.Platform,
-		}, true
 	}
 	return Installed{}, false
 }

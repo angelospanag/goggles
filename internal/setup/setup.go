@@ -189,9 +189,10 @@ type run struct {
 	env       Environment
 	log       io.Writer
 
-	registry     RegistryFile
-	registryOnce []string // OnlyOnce registry entries, done when the batch is imported
-	report       Report
+	registry RegistryFile
+	// OnlyOnce registry entries: those in the batch, and those whose batch was imported, so done.
+	registryOnce, importedOnce []string
+	report                     Report
 }
 
 func (in *Installer) newRun(
@@ -255,10 +256,9 @@ func (r *run) apply(
 			}
 		}
 	}
-	if r.flushRegistry(ctx) {
-		for _, k := range r.registryOnce {
-			doneOnce[k] = true
-		}
+	r.flushRegistry(ctx)
+	for _, k := range r.importedOnce {
+		doneOnce[k] = true
 	}
 	return r.report
 }
@@ -463,17 +463,19 @@ func findExecutable(template string, paths *Paths) (string, error) {
 	return path, nil
 }
 
-// flushRegistry imports the registry changes so far, and reports whether that worked.
-func (r *run) flushRegistry(ctx context.Context) bool {
-	if r.registry.Empty() {
-		return true
+// flushRegistry imports the registry changes so far. Its OnlyOnce entries are done only if that
+// works: a helper's flush failing must not mark them, though a later one succeeds.
+func (r *run) flushRegistry(ctx context.Context) {
+	pending := r.registryOnce
+	r.registryOnce = nil
+	if !r.registry.Empty() {
+		defer r.registry.Reset()
+		if err := r.importRegistry(ctx); err != nil {
+			r.fail("registry", err)
+			return
+		}
 	}
-	defer r.registry.Reset()
-	err := r.importRegistry(ctx)
-	if err != nil {
-		r.fail("registry", err)
-	}
-	return err == nil
+	r.importedOnce = append(r.importedOnce, pending...)
 }
 
 func (r *run) importRegistry(ctx context.Context) error {

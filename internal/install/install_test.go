@@ -96,6 +96,37 @@ func TestScanFindsInstalls(t *testing.T) {
 	}
 }
 
+// An install with DLC holds a marker per product. The game's is the one whose root is itself, and
+// GOG's DLC ids can sort before the game's.
+func TestScanTellsTheGameFromItsDLC(t *testing.T) {
+	root := t.TempDir()
+	dir := fakeInstall(t, root, "Baldur's Gate II", false, 1207666373)
+	writeFile(t, filepath.Join(dir, "goggame-1207666283.info"),
+		`{"gameId": "1207666283", "rootGameId": "1207666373", "name": "A DLC"}`)
+	writeFile(t, filepath.Join(dir, "goggame-1207666001.info"), "{ not json")
+
+	l := Library{Root: root}
+	if got := l.Scan(); len(got) != 1 || got[0].ProductID != 1207666373 {
+		t.Errorf("scanned %+v", got)
+	}
+	if _, ok := l.Find(1207666373); !ok {
+		t.Error("the game is not found")
+	}
+}
+
+// Mid-download the game's marker is still zeroes, since files are sized first, while a DLC's may be
+// complete. That is no install, of the game or the DLC.
+func TestAnUnreadableGameMarkerIsNoInstall(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "Baldur's Gate II")
+	writeFile(t, filepath.Join(dir, "goggame-1207666373.info"), string(make([]byte, 64)))
+	writeFile(t, filepath.Join(dir, "goggame-1207666283.info"),
+		`{"gameId": "1207666283", "rootGameId": "1207666373", "name": "A DLC"}`)
+	if got := (Library{Root: root}).Scan(); len(got) != 0 {
+		t.Errorf("scanned %+v", got)
+	}
+}
+
 func TestHasInfo(t *testing.T) {
 	root := t.TempDir()
 	dir := fakeInstall(t, root, "absolutedrift.app", true, productID)
@@ -274,39 +305,6 @@ func TestUnfinished(t *testing.T) {
 	writeFile(t, path, "{ not json")
 	if NewUnfinished(path).Has(1, dir) {
 		t.Error("an unreadable record holds something")
-	}
-}
-
-func TestTheQueueComesBackInOrder(t *testing.T) {
-	q := Queue{Path: filepath.Join(t.TempDir(), "nested", "downloads.json")}
-	if len(q.Load()) != 0 {
-		t.Error("no file is not an empty queue")
-	}
-	entry := func(id int64, paused bool) Queued {
-		e := Queued{
-			ProductID: id,
-			Title:     "Game",
-			OS:        "osx",
-			BuildID:   "build-" + strconv.FormatInt(id, 10),
-			Path:      "/Games/x",
-			Paused:    paused,
-		}
-		if id == 2 {
-			e.RemoveAfter = []string{"old.dll"}
-		}
-		return e
-	}
-	if err := q.Save([]Queued{entry(3, false), entry(1, true), entry(2, false)}); err != nil {
-		t.Fatal(err)
-	}
-	got := q.Load()
-	if len(got) != 3 || got[0].ProductID != 3 || got[0].BuildID != "build-3" || !got[1].Paused ||
-		!slices.Equal(got[2].RemoveAfter, []string{"old.dll"}) {
-		t.Errorf("queue %+v", got)
-	}
-	writeFile(t, q.Path, "[{")
-	if len(q.Load()) != 0 {
-		t.Error("a broken file is not an empty queue")
 	}
 }
 

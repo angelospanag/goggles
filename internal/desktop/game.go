@@ -281,16 +281,20 @@ func (p *gamePage) linuxOnly() bool {
 	return p.os == linux.Platform && p.h.app.goos != linux.Platform
 }
 
-// installPath returns where b goes. A Linux version stays where it was installed: its folder is
-// named after the title, which GOG can change.
+// installPath returns where b goes.
 func (p *gamePage) installPath(b manifest.Build) (string, error) {
-	lib := install.Library{Root: p.h.app.libraryRoot()}
-	if b.Platform == linux.Platform {
-		if in, ok := lib.Find(p.t.ID); ok && in.Platform == linux.Platform {
-			return in.Path, nil
-		}
+	return installPath(install.Library{Root: p.h.app.libraryRoot()}, p.t.ID, b)
+}
+
+// installPath returns where the game is, if it is installed, else the folder b names. b is the
+// newest build, and GOG can rename its folder; a Linux version's is named after the title, which
+// can change too. One version never goes over the other.
+func installPath(lib install.Library, productID int64, b manifest.Build) (string, error) {
+	if in, ok := lib.Find(productID); ok &&
+		(in.Platform == linux.Platform) == (b.Platform == linux.Platform) {
+		return in.Path, nil
 	}
-	return lib.Path(p.t.ID, b.InstallDirectory)
+	return lib.Path(productID, b.InstallDirectory)
 }
 
 // resolveBuild resolves a build, or for Linux the offline installer that stands in for one.
@@ -403,6 +407,67 @@ func (p *gamePage) install() {
 		p.note.Set("")
 		p.h.jobs.start(p.t.ID, p.t.Title, *b, p.path.Peek(), nil)
 	}
+}
+
+// verify downloads the installed build again over the install, which fetches only what is missing
+// or damaged.
+func (p *gamePage) verify() {
+	b, path := p.build.Peek(), p.path.Peek()
+	if b == nil || path == "" {
+		return
+	}
+	if p.os == linux.Platform {
+		// Only the current installer can be had, and it removes what it drops itself.
+		p.install()
+		return
+	}
+	p.err.Set("")
+	p.note.Set("")
+	p.resolving.Set(true)
+	s, id, title, newest := p.h.app.s, p.t.ID, p.t.Title, *b
+	opts := manifest.Options{OS: p.os, Owned: p.h.library.owned()}
+	go func() {
+		build, err := repairBuild(p.ctx, s.Manifests, id, opts, newest, path)
+		p.h.post(func() {
+			p.resolving.Set(false)
+			switch {
+			case errors.Is(err, errBuildGone):
+				p.err.Set(
+					"GOG no longer offers the installed build, so it cannot be verified. Update the game instead.",
+				)
+				return
+			case err != nil:
+				p.err.Set("Could not verify the game: " + err.Error())
+				return
+			}
+			p.h.jobs.start(id, title, build, path, nil)
+		})
+	}()
+}
+
+// errBuildGone is returned when GOG no longer offers the installed build, so it cannot be verified.
+var errBuildGone = errors.New("GOG no longer offers the installed build")
+
+// repairBuild returns the build installed at path. The newest would update the game without
+// deleting what it drops.
+func repairBuild(
+	ctx context.Context,
+	r *manifest.Resolver,
+	productID int64,
+	opts manifest.Options,
+	newest manifest.Build,
+	path string,
+) (manifest.Build, error) {
+	info, err := install.ReadInfo(path, productID)
+	if err != nil || info.BuildID == "" || info.BuildID == newest.ID {
+		return newest, nil
+	}
+	opts.BuildID = info.BuildID
+	b, err := r.Resolve(ctx, productID, opts)
+	if errors.Is(err, manifest.ErrNoBuild) {
+		return b, fmt.Errorf("%w (%s): %w", errBuildGone, info.BuildID, err)
+	}
+	return b, err
 }
 
 // updateGame downloads the new build over the installed one, then deletes the files it dropped.
