@@ -76,8 +76,6 @@ type Session struct {
 	Downloads *download.Engine
 	// Installers installs games' Linux versions, which are not in the content system.
 	Installers *linux.Installers
-	// Queue is the desktop app's download queue, kept across restarts.
-	Queue *install.Queue
 	// Unfinished records installs that started and never completed.
 	Unfinished *install.Unfinished
 	// Setup applies Windows builds' install scripts, and says where their support files go.
@@ -154,7 +152,6 @@ func New(o Options) (*Session, error) {
 		Products: products.New(signed(gog.APIHost)),
 		Engine:   s.Downloads,
 	}
-	s.Queue = &install.Queue{Path: at("downloads.json")}
 	s.Unfinished = install.NewUnfinished(at("unfinished-installs.json"))
 	s.Setup = &setup.Installer{Records: setup.NewRecords(at("setup")), SupportRoot: at("support")}
 	s.Runners = launch.NewPreferences(at("runners.json"))

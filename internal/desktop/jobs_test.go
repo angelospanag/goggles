@@ -63,9 +63,9 @@ func newQueueTest(t *testing.T) *queueTest {
 	q.post = func(f func()) { qt.posts <- f }
 	q.engine = qt.engine
 	q.unfinished = install.NewUnfinished(filepath.Join(dir, "unfinished-installs.json"))
-	q.store = install.Queue{Path: filepath.Join(dir, "downloads.json")}
+	q.store = queueFile{path: filepath.Join(dir, "downloads.json")}
 	q.supportDir = func(id int64) string { return filepath.Join(dir, "support", strconv.FormatInt(id, 10)) }
-	q.resolve = func(context.Context, install.Queued) (manifest.Build, error) {
+	q.resolve = func(context.Context, savedJob) (manifest.Build, error) {
 		return manifest.Build{ID: "resolved"}, nil
 	}
 	q.failed = func(title string, _ error) { qt.failure = append(qt.failure, title) }
@@ -161,7 +161,7 @@ func TestJobsRunOneAtATimeInOrder(t *testing.T) {
 	if qt.q.unfinished.Has(1, a.Path) {
 		t.Error("a completed install is still recorded as unfinished")
 	}
-	if len(qt.q.store.Load()) != 0 {
+	if len(qt.q.store.load()) != 0 {
 		t.Error("the queue file still holds finished downloads")
 	}
 }
@@ -179,7 +179,7 @@ func TestPausingKeepsTheJobAndResumeStartsItAgain(t *testing.T) {
 	if !qt.q.unfinished.Has(1, j.Path) {
 		t.Error("a paused install is not recorded as unfinished")
 	}
-	if saved := qt.q.store.Load(); len(saved) != 1 || !saved[0].Paused {
+	if saved := qt.q.store.load(); len(saved) != 1 || !saved[0].Paused {
 		t.Errorf("queue file %+v, want one paused entry", saved)
 	}
 
@@ -225,7 +225,7 @@ func TestCancelAndFailureLeaveTheQueue(t *testing.T) {
 
 func TestRestoredJobsArePausedAndResolveWhenResumed(t *testing.T) {
 	qt := newQueueTest(t)
-	if err := qt.q.store.Save([]install.Queued{
+	if err := qt.q.store.save([]savedJob{
 		{ProductID: 7, Title: "seven", Path: t.TempDir()},
 		{ProductID: 8, Title: "eight", Path: t.TempDir(), Paused: true},
 	}); err != nil {
@@ -275,7 +275,7 @@ func TestReorderingNeverMovesAheadOfTheRunningJob(t *testing.T) {
 	if got := ids(qt.q.queue.Peek()); !slices.Equal(got, []int64{1, 2, 3}) {
 		t.Errorf("after reorder: %v", got)
 	}
-	if saved := qt.q.store.Load(); len(saved) != 3 || saved[1].ProductID != b.ProductID {
+	if saved := qt.q.store.load(); len(saved) != 3 || saved[1].ProductID != b.ProductID {
 		t.Errorf("queue file %+v", saved)
 	}
 	qt.q.cancelAll()
@@ -339,7 +339,7 @@ func TestMeter(t *testing.T) {
 }
 
 func TestJobShow(t *testing.T) {
-	j := newJob(install.Queued{}, nil)
+	j := newJob(savedJob{}, nil)
 	j.show(reading{
 		bar: 0.25, fraction: 0.25, bytes: 256 << 20, total: 1 << 30, bytesPerSecond: 8 << 20,
 		secondsLeft: 96,

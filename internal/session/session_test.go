@@ -54,7 +54,6 @@ func TestWhereRecordsLiveInTheDataDirectory(t *testing.T) {
 	s := newSession(t, gogtest.Answer(http.StatusOK, `{}`))
 	for got, want := range map[string]string{
 		s.LibraryCache.Path: "library.json",
-		s.Queue.Path:        "downloads.json",
 		s.Setup.SupportRoot: "support",
 		s.Saves.Root:        "saves",
 		s.Galaxy.LedgerRoot: "gameplay",

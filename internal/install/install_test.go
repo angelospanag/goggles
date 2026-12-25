@@ -308,39 +308,6 @@ func TestUnfinished(t *testing.T) {
 	}
 }
 
-func TestTheQueueComesBackInOrder(t *testing.T) {
-	q := Queue{Path: filepath.Join(t.TempDir(), "nested", "downloads.json")}
-	if len(q.Load()) != 0 {
-		t.Error("no file is not an empty queue")
-	}
-	entry := func(id int64, paused bool) Queued {
-		e := Queued{
-			ProductID: id,
-			Title:     "Game",
-			OS:        "osx",
-			BuildID:   "build-" + strconv.FormatInt(id, 10),
-			Path:      "/Games/x",
-			Paused:    paused,
-		}
-		if id == 2 {
-			e.RemoveAfter = []string{"old.dll"}
-		}
-		return e
-	}
-	if err := q.Save([]Queued{entry(3, false), entry(1, true), entry(2, false)}); err != nil {
-		t.Fatal(err)
-	}
-	got := q.Load()
-	if len(got) != 3 || got[0].ProductID != 3 || got[0].BuildID != "build-3" || !got[1].Paused ||
-		!slices.Equal(got[2].RemoveAfter, []string{"old.dll"}) {
-		t.Errorf("queue %+v", got)
-	}
-	writeFile(t, q.Path, "[{")
-	if len(q.Load()) != 0 {
-		t.Error("a broken file is not an empty queue")
-	}
-}
-
 func TestCheckUpdate(t *testing.T) {
 	build := func(id, branch string, generation int) contentsystem.Build {
 		b := contentsystem.Build{BuildID: id, Generation: generation}
