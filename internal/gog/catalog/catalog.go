@@ -92,11 +92,14 @@ type Screenshot struct {
 	Template string
 }
 
-// Renditions of a screenshot.
+// Renditions of a screenshot. A picture is decoded whole before it is scaled down, so ask for one
+// near the size it shows at.
 const (
-	// Card is the 748 px wide rendition of the store's product cards, right for thumbnails.
-	Card = "product_card_screenshot_748"
-	// Large is the largest rendition, 1600 px wide.
+	// Thumbnail is 271 px wide.
+	Thumbnail = "product_card_v2_thumbnail_271"
+	// Medium is 1020 px wide.
+	Medium = "ggvgm_2x"
+	// Large is the largest, 1600 px wide.
 	Large = "1600"
 )
 

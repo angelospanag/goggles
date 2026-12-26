@@ -295,9 +295,11 @@ real entry). Goodies go to `~/Downloads/Goggles/<title>/`, not the library.
 `api.gog.com/v2/games/{id}?locale=en-US` is public and HAL-shaped: `description` is store HTML
 (`catalog.PlainText`); `_embedded` has `product.globalReleaseDate`, `developers[]`, `publisher`,
 `tags[]` (genres), `features[]`, `screenshots[]._links.self.href` — a template with `{formatter}`
-(`catalog.Card`, `catalog.Large`) — and `supportedOperatingSystems[].systemRequirements[]`. It
-answers 404 for products no longer listed. `_links.boxArtImage` is the portrait cover the grid uses
-(`library.BoxArt`, cached in `boxart.json`); the owned-library endpoints only carry 196×110 tiles.
+(`catalog.Thumbnail`, `catalog.Medium`, `catalog.Large`; the first two are not among the
+`formatters` it lists, but every screenshot tried has them) — and
+`supportedOperatingSystems[].systemRequirements[]`. It answers 404 for products no longer listed.
+`_links.boxArtImage` is the portrait cover the grid uses (`library.BoxArt`, cached in
+`boxart.json`); the owned-library endpoints only carry 196×110 tiles.
 
 GOG has no "last played" (its sessions endpoint returns only `{"time_sum": …}`) and no favourites
 list, so both are local (`games.json`), as is hiding a game: only choices that differ from GOG's are

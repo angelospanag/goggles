@@ -125,7 +125,8 @@ func (p *gamePage) view() {
 				cover(p.t)
 				return
 			}
-			netimage.Image(u, netimage.Options{Placeholder: pageBackdrop, MaxSide: 2560}).
+			// The shade over it hides detail, so half of GOG's 2560 px will do.
+			netimage.Image(u, netimage.Options{Placeholder: pageBackdrop, MaxSide: 1280}).
 				Style(backdrop)
 		})
 		ui.Box().Style(shade)
@@ -469,10 +470,10 @@ func (p *gamePage) carousel() {
 				if i >= len(shots) {
 					return ""
 				}
-				return shots[i].At(catalog.Large)
+				return shots[i].At(catalog.Medium)
 			}, func(u string) {
 				if u != "" {
-					netimage.Image(u, netimage.Options{MaxSide: 1600}).Style(coverImage)
+					netimage.Image(u, netimage.Options{MaxSide: 1020}).Style(coverImage)
 				}
 			})
 			ui.Button(func() string {
@@ -504,7 +505,7 @@ func (p *gamePage) carousel() {
 				})).
 				OnClick(func() { p.shot.Set(i) }).
 				Children(func() {
-					netimage.Image(p.screenshots.Peek()[i].At(catalog.Card), netimage.Options{MaxSide: 300}).
+					netimage.Image(p.screenshots.Peek()[i].At(catalog.Thumbnail), netimage.Options{MaxSide: 300}).
 						Style(coverImage)
 				})
 		})
