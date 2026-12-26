@@ -213,7 +213,7 @@ func (p *gamePage) load() {
 	go p.loadCatalog()
 	go p.loadDetails()
 	go p.loadActivity()
-	go p.resolve(p.h.library.owned())
+	go p.resolve()
 }
 
 // loadRunners finds the runners installed and preselects one; see launch.Preferences.
@@ -240,7 +240,7 @@ func (p *gamePage) chooseRunner(id string) {
 }
 
 // resolve resolves the build so the page can say what installing costs, then looks at the install.
-func (p *gamePage) resolve(owned map[int64]bool) {
+func (p *gamePage) resolve() {
 	if p.linuxOnly() {
 		p.h.post(func() {
 			p.resolving.Set(false)
@@ -249,7 +249,7 @@ func (p *gamePage) resolve(owned map[int64]bool) {
 		return
 	}
 	s := p.h.app.s
-	b, err := resolveBuild(p.ctx, s, p.t.ID, manifest.Options{OS: p.os, Owned: owned})
+	b, err := resolveBuild(p.ctx, s, p.t.ID, p.os, "")
 	var path string
 	if err == nil {
 		path, err = p.installPath(b)
@@ -297,17 +297,40 @@ func installPath(lib install.Library, productID int64, b manifest.Build) (string
 	return lib.Path(productID, b.InstallDirectory)
 }
 
-// resolveBuild resolves a build, or for Linux the offline installer that stands in for one.
+// resolveBuild resolves a build, the newest if buildID is empty, or for Linux the offline installer
+// that stands in for one.
 func resolveBuild(
 	ctx context.Context,
 	s *session.Session,
 	productID int64,
-	opts manifest.Options,
+	platform, buildID string,
 ) (manifest.Build, error) {
-	if opts.OS == linux.Platform {
+	if platform == linux.Platform {
 		return s.Installers.Resolve(ctx, productID)
 	}
+	opts, err := ownedOptions(ctx, s, platform)
+	if err != nil {
+		return manifest.Build{}, err
+	}
+	opts.BuildID = buildID
 	return s.Manifests.Resolve(ctx, productID, opts)
+}
+
+// ownedOptions asks GOG what the account owns, since the library's listing leaves DLC out.
+func ownedOptions(
+	ctx context.Context,
+	s *session.Session,
+	platform string,
+) (manifest.Options, error) {
+	ids, err := s.Account.OwnedProductIDs(ctx)
+	if err != nil {
+		return manifest.Options{}, fmt.Errorf("asking GOG what the account owns: %w", err)
+	}
+	owned := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		owned[id] = true
+	}
+	return manifest.Options{OS: platform, Owned: owned}, nil
 }
 
 // jobEnded says how the game's download ended and reads the install it left.
@@ -425,9 +448,12 @@ func (p *gamePage) verify() {
 	p.note.Set("")
 	p.resolving.Set(true)
 	s, id, title, newest := p.h.app.s, p.t.ID, p.t.Title, *b
-	opts := manifest.Options{OS: p.os, Owned: p.h.library.owned()}
 	go func() {
-		build, err := repairBuild(p.ctx, s.Manifests, id, opts, newest, path)
+		var build manifest.Build
+		opts, err := ownedOptions(p.ctx, s, p.os)
+		if err == nil {
+			build, err = repairBuild(p.ctx, s.Manifests, id, opts, newest, path)
+		}
 		p.h.post(func() {
 			p.resolving.Set(false)
 			switch {
@@ -479,16 +505,16 @@ func (p *gamePage) updateGame() {
 	p.err.Set("")
 	p.resolving.Set(true)
 	s, current := p.h.app.s, p.build.Peek()
-	opts := manifest.Options{OS: p.os, Owned: p.h.library.owned()}
 	root := p.h.app.libraryRoot()
 	go func() {
 		var next manifest.Build
 		var removed []string
+		var opts manifest.Options
 		var err error
-		if opts.OS == linux.Platform {
+		if p.os == linux.Platform {
 			// It knows by itself which files it drops.
 			next, err = s.Installers.Resolve(p.ctx, p.t.ID)
-		} else {
+		} else if opts, err = ownedOptions(p.ctx, s, p.os); err == nil {
 			next, removed, err = prepareUpdate(
 				p.ctx,
 				s.Manifests,

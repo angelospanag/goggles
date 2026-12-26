@@ -13,6 +13,8 @@ import (
 
 	"github.com/angelospanag/goggles/internal/download"
 	"github.com/angelospanag/goggles/internal/gog/auth"
+	"github.com/angelospanag/goggles/internal/gog/contentsystem"
+	"github.com/angelospanag/goggles/internal/gog/gogtest"
 	"github.com/angelospanag/goggles/internal/install"
 	"github.com/angelospanag/goggles/internal/library"
 	"github.com/angelospanag/goggles/internal/manifest"
@@ -41,15 +43,24 @@ type appTest struct {
 // newAppTest shows the app, signed out if tokens is nil, with cached as the last run's library.
 func newAppTest(t *testing.T, tokens *auth.Tokens, cached ...library.Game) *appTest {
 	t.Helper()
+	return newAppTestOver(t, offline{}, tokens, cached...)
+}
+
+// newAppTestOver is newAppTest with gog answering every request, the CDN's included.
+func newAppTestOver(
+	t *testing.T, gog http.RoundTripper, tokens *auth.Tokens, cached ...library.Game,
+) *appTest {
+	t.Helper()
 	dir := t.TempDir()
 	s, err := session.New(session.Options{
 		Dir:    dir,
 		Tokens: auth.NewMemoryStore(tokens),
-		Wrap:   func(http.RoundTripper) http.RoundTripper { return offline{} },
+		Wrap:   func(http.RoundTripper) http.RoundTripper { return gog },
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.Manifests.CDN = contentsystem.NewCDN(&http.Client{Transport: gog})
 	// Never the games on the computer running the test.
 	prefs := settings.Defaults()
 	prefs.LibraryRoot = filepath.Join(dir, "Games")
@@ -518,5 +529,80 @@ func TestAProblemsTechnicalDetails(t *testing.T) {
 	at.Frame()
 	if !at.HasText("*fs.PathError") {
 		t.Errorf("details not shown: %q", at.Texts())
+	}
+}
+
+// dlcBuilds answers as GOG does for game 2 with builds b2 and b1, both holding DLC 999. The account
+// owns the DLC, which the library's listing never shows.
+func dlcBuilds(req *http.Request, _ int) *http.Response {
+	const link = "https://cdn.test/meta/build"
+	depot := func(file string) string {
+		return `{"version": 2, "depot": {"items": [{"path": "` + file + `", "type": "DepotFile",
+			"chunks": [{"md5": "m", "compressedMd5": "c", "size": 5, "compressedSize": 3}]}]}}`
+	}
+	switch p := req.URL.Path; {
+	case p == "/user/data/games":
+		return gogtest.JSON(200, `{"owned": [2, 999]}`)
+	case req.URL.Host == "content-system.gog.com" && strings.HasSuffix(p, "/builds"):
+		return gogtest.JSON(200, `{"items": [
+			{"build_id": "b2", "branch": null, "generation": 2, "version_name": "2", "link": "`+link+`"},
+			{"build_id": "b1", "branch": null, "generation": 2, "version_name": "1", "link": "`+link+`"}
+		]}`)
+	case p == "/meta/build":
+		return gogtest.JSON(200, `{"version": 2, "baseProductId": "2", "platform": "osx",
+			"installDirectory": "Steel Sky", "depots": [
+			{"manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "productId": "2", "languages": ["*"]},
+			{"manifest": "cccccccccccccccccccccccccccccccc", "productId": "999", "languages": ["*"]}
+		]}`)
+	case strings.HasSuffix(p, "aaaa"):
+		return gogtest.JSON(200, depot("game"))
+	case strings.HasSuffix(p, "cccc"):
+		return gogtest.JSON(200, depot("dlc.pak"))
+	}
+	return gogtest.JSON(404, "{}")
+}
+
+func TestOwnedDLCIsDownloaded(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		installed bool
+		start     func(*gamePage)
+		build     string
+	}{
+		{"install", false, (*gamePage).install, "b2"},
+		{"verify", true, (*gamePage).verify, "b1"},
+		{"update", true, (*gamePage).updateGame, "b2"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			at := newAppTestOver(
+				t, &gogtest.Transport{Respond: dlcBuilds}, signedIn(), everywhere(2, "Steel Sky"),
+			)
+			if tt.installed {
+				writeInstall(t, filepath.Join(at.s.Dir, "Games", "Steel Sky"), 2)
+			}
+			at.eventually("showed the library", func() bool { return at.HasText("Steel Sky") })
+			h := at.a.home.Peek()
+			engine := fakeEngine{make(chan fetch)}
+			h.jobs.engine = engine
+			at.click("Steel Sky")
+			p := h.library.page.Peek()
+			at.eventually("resolved the build", func() bool { return p.build.Peek() != nil })
+			if tt.installed {
+				at.eventually("found the update", func() bool { return p.update.Peek() != nil })
+				// The page's own build must not be what Update downloads.
+				p.build.Set(&manifest.Build{ID: "b0"})
+			}
+
+			tt.start(p)
+			f := at.nextFetch(engine)
+			if f.build.ID != tt.build ||
+				!slices.ContainsFunc(f.build.Files, func(f manifest.File) bool {
+					return f.Path == "dlc.pak" && f.ProductID == 999
+				}) {
+				t.Errorf("downloads %+v", f.build)
+			}
+			f.answer <- fetchResult{err: errors.New("stopped")}
+			at.eventually("ended", func() bool { return p.job() == nil || h.jobs.running == nil })
+		})
 	}
 }

@@ -90,21 +90,8 @@ func (h *home) close() {
 
 // resolveQueued resolves a download restored after a restart: the exact build it was started with.
 func (h *home) resolveQueued(ctx context.Context, q savedJob) (manifest.Build, error) {
-	ids, err := h.app.s.Account.OwnedProductIDs(ctx)
-	if err != nil {
-		return manifest.Build{}, err
-	}
-	owned := make(map[int64]bool, len(ids))
-	for _, id := range ids {
-		owned[id] = true
-	}
 	// For Linux this is the current installer, as GOG keeps no older ones.
-	return resolveBuild(
-		ctx,
-		h.app.s,
-		q.ProductID,
-		manifest.Options{OS: q.OS, BuildID: q.BuildID, Owned: owned},
-	)
+	return resolveBuild(ctx, h.app.s, q.ProductID, q.OS, q.BuildID)
 }
 
 // jobEnded follows a download that left the queue: the library and the game's page look at the

@@ -58,7 +58,9 @@ is `{md5, size, compressedMd5, compressedSize}` — 10 MiB uncompressed per chun
 **A build can span several products.** Baldur's Gate II: Enhanced Edition (`1207666373`) ships four
 depots of its own and three of a DLC listed in the same manifest's `products[]`. GOG answers
 **403 Forbidden** on `secure_link` for anything the account has not bought, so `manifest.Options.Owned`
-filters those depots out before the engine can ask. The base product is always kept.
+filters those depots out before the engine can ask. The base product is always kept. The owned set
+must come from `user/data/games`: `account/getFilteredProducts`, which fills the library, leaves DLC
+out, so filtering by it drops DLC the account owns.
 
 **Builds span branches, newest first.** `branch: null` is the default branch; named branches
 (`"beta"`) are interleaved, so "the first item" is frequently a beta build. Always filter by branch.

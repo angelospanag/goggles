@@ -169,16 +169,6 @@ func (l *libraryModel) find(productID int64) *tile {
 	return nil
 }
 
-// owned returns every product the account owns, hidden ones included: what depot filtering needs.
-func (l *libraryModel) owned() map[int64]bool {
-	all := l.all.Peek()
-	owned := make(map[int64]bool, len(all))
-	for _, t := range all {
-		owned[t.ID] = true
-	}
-	return owned
-}
-
 // isInstalled reports whether a game is on disk and complete, not still downloading. Read in a
 // binding, it follows both.
 func (l *libraryModel) isInstalled(productID int64) bool {
