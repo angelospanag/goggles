@@ -117,6 +117,55 @@ func TestAProductTheStoreDoesNotList(t *testing.T) {
 	}
 }
 
+// pillars is trimmed from the live api.gog.com/v2/games/1207666813, 2026-12-26.
+const pillars = `{
+  "_links": {"isIncludedInGames": [
+    {"id": 1420803723, "releaseStatus": "unavailable"},
+    {"id": 1344895033, "releaseStatus": "default"},
+    {"id": 1427292148, "releaseStatus": "default"}
+  ]},
+  "_embedded": {
+    "product": {"title": "Pillars of Eternity"},
+    "publisher": {"name": "TEST PUBLISHER 2"},
+    "developers": [{"name": "TEST DEVELOPER 2"}],
+    "tags": []
+  }
+}`
+
+func TestAPackStandsInForPlaceholderNames(t *testing.T) {
+	const pack = `{"_embedded": {"developers": [{"name": "Obsidian Entertainment"}],
+		"tags": [{"name": "Role-playing"}]}}`
+	tr := &gogtest.Transport{Respond: func(req *http.Request, _ int) *http.Response {
+		switch req.URL.Path {
+		case "/v2/games/1207666813":
+			return gogtest.JSON(http.StatusOK, pillars)
+		case "/v2/games/1427292148":
+			return gogtest.JSON(http.StatusOK, pack)
+		}
+		return gogtest.JSON(http.StatusNotFound, "{}")
+	}}
+	c := New(tr.Client())
+	p, err := c.Product(t.Context(), 1207666813, "en-US")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Placeholder || len(p.Developers) != 0 || p.Publisher != "" ||
+		!slices.Equal(p.Packs, []int64{1344895033, 1427292148}) {
+		t.Errorf("product %+v", p)
+	}
+	got, err := c.Pack(t.Context(), p, "en-US")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got.Developers, []string{"Obsidian Entertainment"}) ||
+		!slices.Equal(got.Genres, []string{"Role-playing"}) {
+		t.Errorf("pack %+v", got)
+	}
+	if _, err := c.Pack(t.Context(), Product{}, "en-US"); !errors.Is(err, ErrNotListed) {
+		t.Errorf("no packs: err %v", err)
+	}
+}
+
 func TestOtherFailuresAreErrors(t *testing.T) {
 	_, err := New(
 		gogtest.Answer(http.StatusInternalServerError, "oops").Client(),

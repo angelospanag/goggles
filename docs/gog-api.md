@@ -301,6 +301,12 @@ real entry). Goodies go to `~/Downloads/Goggles/<title>/`, not the library.
 `_links.boxArtImage` is the portrait cover the grid uses (`library.BoxArt`, cached in
 `boxart.json`); the owned-library endpoints only carry 196×110 tiles.
 
+Some games no longer sold on their own have test names and no tags: Pillars of Eternity
+(`1207666813`) says "TEST DEVELOPER 2" and "TEST PUBLISHER 2" (2026-12-26). `catalog` drops those and
+sets `Product.Placeholder`, and the page takes the developer and genres from the first pack still on
+sale in `_links.isIncludedInGames[]` (`releaseStatus` "default"). Not the publisher, which can differ
+between editions.
+
 GOG has no "last played" (its sessions endpoint returns only `{"time_sum": …}`) and no favourites
 list, so both are local (`games.json`), as is hiding a game: only choices that differ from GOG's are
 stored. Achievements carry `rarity` (percent) and `rarity_level_description`; some games send `\'`
