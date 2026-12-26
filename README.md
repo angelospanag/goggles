@@ -8,12 +8,12 @@
   <a href="https://github.com/angelospanag/goggles/actions/workflows/ci.yml"><img src="https://github.com/angelospanag/goggles/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.27"></a>
-  <a href="https://mygo.run"><img src="https://img.shields.io/badge/UI-mygo-5B3FD0" alt="mygo native UI"></a>
+  <a href="https://mygo.run"><img src="https://img.shields.io/badge/UI-MyGo-5B3FD0" alt="MyGo native UI"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey" alt="Platforms: macOS, Linux, Windows">
 </p>
 
 A fast, native, cross-platform client for [GOG.com](https://www.gog.com) — written in Go with
-[mygo](https://mygo.run)'s native UI, and built from scratch down to the download and manifest engine.
+[MyGo](https://mygo.run)'s native UI, and built from scratch down to the download and manifest engine.
 
 > **Status: early.** Goggles has been tested on macOS and Windows against the real GOG API: the
 > library, downloading, updating and playing games, cloud saves, achievements and stats. It also runs
@@ -73,7 +73,7 @@ mise install        # Go, golangci-lint, buf
 mise run dev        # run the desktop app, reloading as the code changes
 mise run build      # build Goggles.app and a .dmg (or this platform's app) under build/
 mise run test       # the tests, with the race detector; no display server needed
-mise run lint       # golangci-lint, and mygo's checks of the UI code
+mise run lint       # golangci-lint, and MyGo's checks of the UI code
 ```
 
 Without mise, any Go 1.27 works for running and testing: `go run ./cmd/goggles` and

@@ -2,7 +2,7 @@
 go = "1.27.5"
 golangci-lint = "2.16.0"
 # Kept out of go.mod: buf alone brought in four fifths of the module graph, for regenerating code
-# from .proto files that do not change. mygo, protoc-gen-go and govulncheck are go tools.
+# from .proto files that do not change. MyGo, protoc-gen-go and govulncheck are go tools.
 buf = "1.76.0"
 
 [tasks.dev]
@@ -22,7 +22,7 @@ description = "Run the tests with the race detector"
 run = "go test ./... -race -count=1"
 
 [tasks.lint]
-description = "Run golangci-lint and mygo's checks of the native UI"
+description = "Run golangci-lint and MyGo's checks of the native UI"
 run = ["golangci-lint run ./...", "go tool mygo vet ."]
 
 [tasks.fmt]

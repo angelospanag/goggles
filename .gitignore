@@ -65,7 +65,7 @@ $RECYCLE.BIN/
 
 # Goggles
 
-# mygo's output
+# MyGo's output
 /build/
 /.mygo/
 mygo_windows_*.syso

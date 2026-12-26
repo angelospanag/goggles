@@ -1,12 +1,12 @@
 # Goggles
 
-A cross-platform client for GOG.com in Go, with a native UI drawn by [mygo](https://mygo.run/docs).
+A cross-platform client for GOG.com in Go, with a native UI drawn by [MyGo](https://mygo.run/docs).
 Built from scratch, with its own download and manifest engine.
 
 ## Commands
 
 Tools are pinned in `mise.toml` (Go, golangci-lint, buf) or as Go tools in `go.mod`, run with
-`go tool`: govulncheck, and mygo's CLI and `protoc-gen-go`, which must each match a library the
+`go tool`: govulncheck, and MyGo's CLI and `protoc-gen-go`, which must each match a library the
 code imports.
 
 ```bash
@@ -62,7 +62,7 @@ secret and the authorization code are redacted from bodies and URLs by `dump.Tra
 cmd/goggles/           the desktop app: makes the session and the window, nothing else
 cmd/goggles-cli/       the dev harness
 internal/
-  desktop/             mygo UI — sign-in, then a top bar over Library, Downloads and Settings
+  desktop/             MyGo UI — sign-in, then a top bar over Library, Downloads and Settings
                        app, home, login, library(_view), game(_view), jobs (download queue),
                        queue_file, downloads_view, saves, sessions (play sessions), settings, problems
                        (the error screen), theme, format
@@ -95,7 +95,7 @@ internal/
   dump/                credential-redacting response dumps (the CLI's -dump)
 ```
 
-**The one hard rule: only `internal/desktop` and `cmd/goggles` import mygo.** That keeps the
+**The one hard rule: only `internal/desktop` and `cmd/goggles` import MyGo.** That keeps the
 tests headless and the download engine off the UI thread. No linter checks it.
 
 One package per GOG host is deliberate: each host speaks its own JSON dialect (embed is camelCase
@@ -120,7 +120,7 @@ and `catalog.Product` are different things. They are reconciled in `library`, ne
   `galaxy.ErrRefused`) checked with `errors.Is`/`errors.As`.
 - **`context.Context` comes first** in anything that does I/O. The desktop package keeps lifetime
   contexts in a few structs (the signed-in home, an open game page), cancelled on sign-out or close,
-  because mygo's handlers take no context.
+  because MyGo's handlers take no context.
 - **Clients take an `*http.Client`** and nothing else (`account.New(c)`); signing, dumping and
   retries are `http.RoundTripper`s chained by `session`. Code that needs the time takes it as an
   argument or a `now func() time.Time`, so tests can pin it.
@@ -135,7 +135,7 @@ and `catalog.Product` are different things. They are reconciled in `library`, ne
 - **Every package has a package comment** that says what it does, names its main types, and gives any
   rule its callers must follow.
 
-### mygo UI rules (internal/desktop)
+### MyGo UI rules (internal/desktop)
 
 - **Signals belong to the main thread.** A goroutine does the I/O and hands results back with
   `post` (`ui.Current().Post`, captured once in `App.View`); it never reads or writes a signal.
@@ -211,9 +211,9 @@ place. ⌘1–3 and ⌘, switch places; shortcuts are registered with `ui.Shortc
   details / Copy log, and are appended to `logs/errors.log`. Expected failures (offline, refused
   sign-in) stay inline. Panics are not caught globally.
 - **Not yet verified in a running app:** whether ⌘V works in the embedded web view sign-in. macOS
-  needs an Edit menu for it; mygo provides a default one.
+  needs an Edit menu for it; MyGo provides a default one.
 
 Tokens are a plaintext JSON file (`tokens.json`, mode 600) in the data folder —
 `~/Library/Application Support/Goggles/` on macOS, `~/.config/Goggles/` on Linux, `%AppData%\Goggles\`
-on Windows (`session.DefaultDir`). mygo's `Secrets` (Keychain and equivalents) could replace it
+on Windows (`session.DefaultDir`). MyGo's `Secrets` (Keychain and equivalents) could replace it
 behind `auth.Store`, at the cost of signing in again.

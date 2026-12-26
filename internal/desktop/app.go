@@ -1,10 +1,10 @@
-// Package desktop is the desktop app's UI, in mygo: sign-in, then a top bar over the library, the
+// Package desktop is the desktop app's UI, in MyGo: sign-in, then a top bar over the library, the
 // download queue and the settings.
 //
 // App is the window. home is a signed-in session, and owns the work that outlives a screen:
 // downloads (jobs), save syncs and play sessions. Each screen is a model and its view.
 //
-// It is the only package that may import mygo. Signals belong to the main thread; goroutines hand
+// It is the only package that may import MyGo. Signals belong to the main thread; goroutines hand
 // results back with post.
 package desktop
 

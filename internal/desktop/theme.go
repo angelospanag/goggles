@@ -13,7 +13,7 @@ var (
 	installed = s.Hex("#2E9D6A")
 	danger    = s.Hex("#E5677A")
 
-	// The colours mygo's palette has no place for, light and dark.
+	// The colours MyGo's palette has no place for, light and dark.
 	barColour    = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1A1724"))
 	raised       = s.LightDark(s.Hex("#EFECF8"), s.Hex("#282436"))
 	subtle       = s.LightDark(s.RGBA(0, 0, 0, 0.07), s.RGBA(255, 255, 255, 0.1))
@@ -22,7 +22,7 @@ var (
 	pageBackdrop = s.Hex("#14121C")
 )
 
-// lightTheme and darkTheme are mygo's own, in Goggles' colours.
+// lightTheme and darkTheme are MyGo's own, in Goggles' colours.
 func lightTheme() *ui.Theme {
 	t := ui.LightTheme()
 	t.Background = s.Hex("#F7F6FB")
