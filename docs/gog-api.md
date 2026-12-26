@@ -26,7 +26,7 @@ sign-in GOG answers `{"error":"redirect_uri_mismatch", …}` for `http://localho
 and custom schemes alike. Only Galaxy's registered
 `https://embed.gog.com/on_login_success?origin=client` works. That rules out an RFC 8252 loopback
 listener and any `goggles://` handler. Capturing the code therefore means observing a browser: the
-desktop app embeds mygo's `WebView` and takes the code from the address GOG redirects to
+desktop app embeds MyGo's `WebView` and takes the code from the address GOG redirects to
 (`OnWillNavigate`/`OnDidNavigate`); the CLI, and the app's "sign in with your browser instead",
 ask the user to paste the redirect URL (`auth.CodeFromRedirect`).
 
