@@ -815,6 +815,26 @@ func (p *gamePage) loadCatalog() {
 		}
 		p.screenshots.Set(product.Screenshots)
 	})
+	if err == nil && product.Placeholder {
+		p.loadPack(product)
+	}
+}
+
+// loadPack fills in the developer and genres from a pack that includes the game. The publisher stays
+// out: it can differ between the pack and the edition owned.
+func (p *gamePage) loadPack(product catalog.Product) {
+	pack, err := p.h.app.s.Catalog.Pack(p.ctx, product, language)
+	if err != nil {
+		return
+	}
+	p.h.post(func() {
+		if len(product.Developers) == 0 {
+			p.developer.Set(strings.Join(pack.Developers, ", "))
+		}
+		if len(product.Genres) == 0 {
+			p.genres.Set(pack.Genres)
+		}
+	})
 }
 
 // nextShot moves the carousel on.

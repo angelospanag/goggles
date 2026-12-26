@@ -51,6 +51,24 @@ func (c *Client) Product(ctx context.Context, productID int64, locale string) (P
 	return raw.product(productID), nil
 }
 
+// Pack returns the first pack still on sale that includes p and names its developers, or
+// ErrNotListed. It stands in for what p.Placeholder says is missing.
+func (c *Client) Pack(ctx context.Context, p Product, locale string) (Product, error) {
+	for _, id := range p.Packs {
+		pack, err := c.Product(ctx, id, locale)
+		if errors.Is(err, ErrNotListed) {
+			continue
+		}
+		if err != nil {
+			return Product{}, err
+		}
+		if len(pack.Developers) > 0 {
+			return pack, nil
+		}
+	}
+	return Product{}, ErrNotListed
+}
+
 // Product is what the store says about a product. Nothing in it depends on the account.
 type Product struct {
 	ID    int64
@@ -73,6 +91,11 @@ type Product struct {
 	BoxArtImage string
 	// Requirements has an entry per operating system the store lists.
 	Requirements []SystemRequirements
+	// Placeholder reports that GOG's entry had test names for the developer or publisher, which are
+	// left out. Some games no longer sold on their own have them.
+	Placeholder bool
+	// Packs are the products still on sale that include this one.
+	Packs []int64
 }
 
 // RequirementsFor returns the requirements for os ("windows", "osx", "linux"), if listed.
@@ -166,6 +189,10 @@ type rawGame struct {
 		GalaxyBackgroundImage rawHref `json:"galaxyBackgroundImage"`
 		BackgroundImage       rawHref `json:"backgroundImage"`
 		BoxArtImage           rawHref `json:"boxArtImage"`
+		IsIncludedInGames     []struct {
+			ID            int64  `json:"id"`
+			ReleaseStatus string `json:"releaseStatus"`
+		} `json:"isIncludedInGames"`
 	} `json:"_links"`
 }
 
@@ -192,6 +219,19 @@ func (raw *rawGame) product(id int64) Product {
 			httpsURL(raw.Links.BackgroundImage.Href),
 		),
 		BoxArtImage: httpsURL(raw.Links.BoxArtImage.Href),
+	}
+	if slices.ContainsFunc(p.Developers, isPlaceholder) {
+		p.Placeholder = true
+		p.Developers = slices.DeleteFunc(p.Developers, isPlaceholder)
+	}
+	if isPlaceholder(p.Publisher) {
+		p.Placeholder = true
+		p.Publisher = ""
+	}
+	for _, pack := range raw.Links.IsIncludedInGames {
+		if pack.ReleaseStatus == "default" {
+			p.Packs = append(p.Packs, pack.ID)
+		}
 	}
 	if t, err := time.Parse(time.RFC3339, e.Product.GlobalReleaseDate); err == nil {
 		p.ReleasedAt = t
@@ -233,6 +273,11 @@ func (raw *rawGame) product(id int64) Product {
 		p.Requirements = append(p.Requirements, reqs)
 	}
 	return p
+}
+
+// isPlaceholder recognises GOG's test entries, as "TEST DEVELOPER 2".
+func isPlaceholder(name string) bool {
+	return strings.HasPrefix(name, "TEST DEVELOPER") || strings.HasPrefix(name, "TEST PUBLISHER")
 }
 
 func rank(setType string) int {
