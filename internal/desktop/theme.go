@@ -23,6 +23,7 @@ var (
 )
 
 // lightTheme and darkTheme are MyGo's own, in Goggles' colours.
+// Selects, and menus the system does not draw, highlight as rows hover.
 func lightTheme() *ui.Theme {
 	t := ui.LightTheme()
 	t.Background = s.Hex("#F7F6FB")
@@ -38,6 +39,8 @@ func lightTheme() *ui.Theme {
 	t.Danger = danger
 	t.Selection = s.RGBA(91, 63, 208, 0.25)
 	t.Focus = s.RGBA(91, 63, 208, 0.55)
+	t.MenuHighlight = t.SurfaceHover
+	t.MenuHighlightText = t.Text
 	t.Radius = 8
 	return t
 }
@@ -57,6 +60,8 @@ func darkTheme() *ui.Theme {
 	t.Danger = danger
 	t.Selection = s.RGBA(110, 84, 224, 0.4)
 	t.Focus = s.RGBA(185, 166, 255, 0.6)
+	t.MenuHighlight = t.SurfaceHover
+	t.MenuHighlightText = t.Text
 	t.Radius = 8
 	return t
 }
