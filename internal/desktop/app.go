@@ -69,7 +69,6 @@ func (a *App) libraryRoot() string { return a.s.Settings.Load().Library() }
 func (a *App) View() {
 	c := ui.Current()
 	a.post = c.Post
-	// The system's menus ignore the theme and drop the counts beside the filters.
 	c.SetMenuPresentation(ui.PopoverMenus)
 	ui.Watch(a.theme.Get, func(t, _ settings.Theme) { applyTheme(c, t) })
 

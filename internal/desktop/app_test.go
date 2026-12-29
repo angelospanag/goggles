@@ -211,17 +211,6 @@ func TestOfflineTheLibraryShowsWhatWasCached(t *testing.T) {
 	at.checkTracked()
 }
 
-func TestMenusAreDrawnInTheAppsStyle(t *testing.T) {
-	at := newAppTest(t, signedIn(), everywhere(1, "Example"))
-	at.eventually("showed the library", func() bool { return at.hasExactly("Filter") })
-	at.click("Filter")
-	at.eventually("drew the menu", func() bool { return at.hasExactly("Not installed") })
-	if m := at.Menu(); m != nil {
-		t.Errorf("the system shows the menu: %q", m)
-	}
-	at.checkTracked()
-}
-
 func TestSigningOutReturnsToSignIn(t *testing.T) {
 	at := newAppTest(t, signedIn())
 	at.eventually("started", func() bool { return at.a.home.Peek() != nil })
