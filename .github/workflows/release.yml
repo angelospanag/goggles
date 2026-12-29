@@ -38,7 +38,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: go
       - run: go tool mygo build -platform ${{ matrix.platform }}
@@ -71,22 +71,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > notes.md <<'EOF'
-          ## Installing
-
-          - **macOS** (Apple silicon and Intel): open the `.dmg` and drag Goggles to Applications.
-            The app is not notarized, so the first time macOS refuses to open it: choose
-            **Open Anyway** in System Settings → Privacy & Security.
-          - **Windows**: run `goggles-setup-…-amd64.exe`. SmartScreen may warn that the app is
-            unrecognised: **More info → Run anyway**.
-          - **Linux**: the `.deb` or `.rpm` for your distribution, or the `.tar.gz`, whose
-            `install.sh` installs Goggles for your user in `~/.local`.
-
-          EOF
           # Each platform's files are in a folder of its own, named like darwin-universal.
           find dist -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
-            --notes-file notes.md \
+            --notes "New to Goggles, or your system won't open it? See [how to install](https://github.com/$GITHUB_REPOSITORY#install)." \
             --generate-notes

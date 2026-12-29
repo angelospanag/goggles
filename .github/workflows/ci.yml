@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Advisories appear without any change here, so govulncheck also runs weekly.
+  # Advisories appear without any change here, so the checks also run weekly.
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
@@ -29,24 +29,29 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: go
       - run: go test ./... -race -count=1
 
-  lint:
-    name: Lint
-    if: github.event_name != 'schedule'
+  # Each check runs even if one before it failed, so one push shows everything there is to fix.
+  check:
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        id: tools
         with:
           install_args: go golangci-lint
+      - run: go mod tidy -diff
+      - run: go tool mygo vet .
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       # Reports unformatted files too.
       - run: golangci-lint run ./...
-      - run: go tool mygo vet .
-      - run: go mod tidy -diff
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+      - run: go tool govulncheck ./...
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
 
   # The archives are kept for a week, so a pull request can be tried without building it.
   package:
@@ -59,7 +64,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: go
       - run: go tool mygo build
@@ -72,13 +77,3 @@ jobs:
             !build/*/*.app
           retention-days: 7
           if-no-files-found: error
-
-  vulnerabilities:
-    name: Vulnerable dependencies
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
-        with:
-          install_args: go
-      - run: go tool govulncheck ./...
